@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retroid Pocket Duo 双屏壁纸</title>
+<style>
+  :root { color-scheme: dark; font: 16px/1.55 system-ui, 'Microsoft YaHei', sans-serif; color: #eff6ff; background: #0b1017; --line: #2a394c; --muted: #a5b5ca; --mint: #8ef5ce; --panel: #141e2a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { max-width: 1160px; margin: auto; padding: clamp(18px, 4vw, 52px); }
+  header { padding-bottom: 22px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
+  .device { color: var(--mint); font-size: .94rem; font-weight: 650; letter-spacing: .035em; }
+  h1 { margin: .15em 0 0; font-size: clamp(2rem, 5vw, 3.2rem); letter-spacing: -.045em; line-height: 1.2; }
+  h2 { margin: 0; font-size: 1rem; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: clamp(14px, 2vw, 22px); }
+  .stack { display: grid; gap: 12px; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .stage { display: grid; place-items: center; min-width: 0; padding: 14px; background: #080d14; border: 1px solid var(--line); border-radius: 12px; }
+  canvas { display: block; width: min(100%, 415px); height: auto; touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  p { margin: 0; }
+  .hint, output { color: var(--muted); font-size: .875rem; }
+  output { font-variant-numeric: tabular-nums; }
+  button, .button, input { font: inherit; }
+  button, .button { display: inline-flex; justify-content: center; align-items: center; min-height: 42px; border: 1px solid #38506a; border-radius: 9px; padding: 7px 12px; background: #202e3f; color: inherit; cursor: pointer; font-size: .9rem; font-weight: 600; text-align: center; }
+  button:hover, .button:hover { background: #2b4057; }
+  button:disabled { opacity: .48; cursor: default; }
+  :focus-visible, .upload:focus-within { outline: 2px solid var(--mint); outline-offset: 3px; }
+  .upload { display: grid; gap: 4px; text-align: center; padding: 16px; border: 1px dashed #51738b; border-radius: 10px; cursor: pointer; position: relative; }
+  .upload:hover, .upload.over { border-color: var(--mint); background: #1a3440; }
+  .upload input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  #status { overflow-wrap: anywhere; }
+  .field { display: grid; gap: 5px; }
+  input[type=range] { width: 100%; margin: 4px 0; accent-color: var(--mint); }
+  input[type=number] { width: 5.2rem; border: 1px solid #38506a; border-radius: 7px; padding: 4px 6px; background: #0e1823; color: inherit; }
+  .section { border-top: 1px solid var(--line); padding-top: 12px; }
+  .export { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .file { display: grid; text-align: center; gap: 2px; padding-block: 8px; background: var(--mint); color: #0e2723; border-color: transparent; }
+  .file:hover { background: #b7fbe3; }
+  .file small { font-size: .8rem; font-weight: 500; }
+  @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } .controls { grid-row: 1; } }
+</style>
+<main>
+  <header><div class="device">Retroid Pocket Duo</div><h1>双屏壁纸工作台</h1></header>
+  <div class="layout">
+    <section class="panel stack" aria-labelledby="preview-title">
+      <div class="row"><h2 id="preview-title">双屏预览</h2><span class="hint" id="preview-gap"></span></div>
+      <div class="stage"><canvas id="preview" aria-label="按屏幕实体比例合成的双屏预览" tabindex="0"></canvas></div>
+      <p class="hint">拖动取景，滚轮或双指缩放。选中预览后可用方向键微调。</p>
+    </section>
+    <section class="panel stack controls" aria-label="壁纸设置">
+      <label class="upload" id="upload"><strong>选择壁纸</strong><span class="hint">点击或拖入 JPG、PNG、WebP</span><input type="file" id="source" accept="image/*"></label>
+      <div class="row"><p class="hint" id="status" role="status">校准图已载入</p><button id="sample">载入校准图</button></div>
+      <div class="field section">
+        <div class="row"><label for="gap-number">屏间距</label><div><input id="gap-number" type="number" min="0" max="60" step="0.5" value="12" aria-label="屏间距，毫米"> mm</div></div>
+        <input id="gap" type="range" min="0" max="60" step="0.5" value="12" aria-label="调整屏间距">
+        <p class="hint">12 mm 是初始估值。常用开合角度下，填入从正面看到的上屏发光区底边到下屏发光区顶边的垂直距离，或用校准图微调。</p>
+      </div>
+      <div class="field section">
+        <div class="row"><label for="zoom">缩放</label><output id="zoom-value" for="zoom">100%</output></div>
+        <input id="zoom" type="range" min="100" max="500" step="1" value="100">
+        <div class="row"><p class="hint">100% 为铺满双屏所需的最小缩放。</p><button id="reset">重置取景</button></div>
+      </div>
+      <div class="stack section">
+        <h2>导出 PNG</h2>
+        <div class="export">
+          <button id="save-top" class="file">下载上屏 <small>1920 × 1080</small></button>
+          <button id="save-bottom" class="file">下载下屏 <small>1280 × 960</small></button>
+        </div>
+        <p class="hint" id="export-note" role="status">图片在浏览器内处理。</p>
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const preview = $('preview');
+const context = preview.getContext('2d');
+const screens = [
+  { id: 'top', width: 1920, height: 1080, diagonal: 5.5 },
+  { id: 'bottom', width: 1280, height: 960, diagonal: 4.5 },
+].map((screen) => {
+  const mmPerPixel = screen.diagonal * 25.4 / Math.hypot(screen.width, screen.height);
+  return { ...screen, widthMm: screen.width * mmPerPixel, heightMm: screen.height * mmPerPixel };
+});
+const [upperScreen, lowerScreen] = screens;
+const wallWidth = upperScreen.widthMm;
+const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
+let source;
+let gap = 12;
+let zoom = 1;
+let offset = { x: 0, y: 0 };
+let requestId = 0;
+let renderPending = false;
+
+function layout() {
+  return {
+    height: upperScreen.heightMm + gap + lowerScreen.heightMm,
+    regions: [
+      { ...upperScreen, x: 0, y: 0 },
+      { ...lowerScreen, x: (wallWidth - lowerScreen.widthMm) / 2, y: upperScreen.heightMm + gap },
+    ],
+  };
+}
+
+function imageBox(height) {
+  const scale = Math.max(wallWidth / source.width, height / source.height) * zoom;
+  const width = source.width * scale;
+  const imageHeight = source.height * scale;
+  const marginX = Math.max(0, (width - wallWidth) / 2);
+  const marginY = Math.max(0, (imageHeight - height) / 2);
+  offset.x = clamp(offset.x, -marginX, marginX);
+  offset.y = clamp(offset.y, -marginY, marginY);
+  return { x: offset.x - marginX, y: offset.y - marginY, width, height: imageHeight, scale };
+}
+
+function paintRegion(ctx, region, box) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(region.x, region.y, region.widthMm, region.heightMm);
+  ctx.clip();
+  ctx.fillStyle = '#080c13';
+  ctx.fillRect(region.x, region.y, region.widthMm, region.heightMm);
+  ctx.drawImage(source, box.x, box.y, box.width, box.height);
+  ctx.restore();
+}
+
+function render() {
+  renderPending = false;
+  const { height, regions } = layout();
+  const box = imageBox(height);
+  const pixelsPerMm = 960 / wallWidth;
+  preview.width = 960;
+  preview.height = Math.round(height * pixelsPerMm);
+  context.setTransform(pixelsPerMm, 0, 0, preview.height / height, 0, 0);
+  context.fillStyle = '#0d1621';
+  context.fillRect(0, 0, wallWidth, height);
+  if (gap > 0) {
+    context.save();
+    context.beginPath();
+    context.rect(0, upperScreen.heightMm, wallWidth, gap);
+    context.clip();
+    context.strokeStyle = '#314257';
+    context.lineWidth = 0.24;
+    context.beginPath();
+    for (let x = -gap; x < wallWidth; x += 3) {
+      context.moveTo(x, upperScreen.heightMm + gap);
+      context.lineTo(x + gap, upperScreen.heightMm);
+    }
+    context.stroke();
+    context.restore();
+  }
+  for (const region of regions) paintRegion(context, region, box);
+  $('preview-gap').textContent = `屏间距 ${gap} mm`;
+  $('zoom').value = Math.round(zoom * 100);
+  $('zoom-value').value = `${Math.round(zoom * 100)}%`;
+}
+
+function invalidate() {
+  if (renderPending) return;
+  renderPending = true;
+  requestAnimationFrame(render);
+}
+
+function resetFraming() {
+  zoom = 1;
+  offset = { x: 0, y: 0 };
+  invalidate();
+}
+
+function setSource(image, description) {
+  source = image;
+  $('status').textContent = description;
+  $('export-note').textContent = '图片在浏览器内处理。';
+  resetFraming();
+}
+
+function calibrationImage() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1800;
+  canvas.height = 2500;
+  const ctx = canvas.getContext('2d');
+  const tone = ctx.createLinearGradient(0, 0, 1800, 2500);
+  tone.addColorStop(0, '#193552');
+  tone.addColorStop(.5, '#194951');
+  tone.addColorStop(1, '#162841');
+  ctx.fillStyle = tone;
+  ctx.fillRect(0, 0, 1800, 2500);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#ffffff25';
+  ctx.beginPath();
+  for (let x = 0; x < 1800; x += 90) { ctx.moveTo(x, 0); ctx.lineTo(x, 2500); }
+  for (let y = 0; y < 2500; y += 90) { ctx.moveTo(0, y); ctx.lineTo(1800, y); }
+  ctx.stroke();
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = '#8ef5ce';
+  ctx.beginPath();
+  ctx.moveTo(900, 0);
+  ctx.lineTo(900, 2500);
+  ctx.moveTo(370, 2500);
+  ctx.lineTo(1430, 0);
+  ctx.stroke();
+  ctx.strokeStyle = '#f8c38f';
+  ctx.beginPath();
+  ctx.moveTo(370, 0);
+  ctx.lineTo(1430, 2500);
+  ctx.stroke();
+  return canvas;
+}
+
+function loadSample() {
+  requestId++;
+  $('source').value = '';
+  setSource(calibrationImage(), '校准图已载入');
+}
+
+async function loadFile(file) {
+  if (!file) return;
+  const id = ++requestId;
+  $('status').textContent = '正在读取图片…';
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    if (id === requestId) setSource(image, `${file.name} · ${image.naturalWidth} × ${image.naturalHeight}`);
+  } catch {
+    if (id === requestId) $('status').textContent = '图片读取失败。请试试 JPG、PNG 或 WebP。';
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function updateGap(value) {
+  if (!Number.isFinite(value)) return;
+  gap = clamp(Math.round(value * 2) / 2, 0, 60);
+  $('gap').value = gap;
+  invalidate();
+}
+
+function changeZoom(value, before, after = before) {
+  const { height } = layout();
+  const box = imageBox(height);
+  const nextZoom = clamp(value, 1, 5);
+  const ratio = nextZoom / zoom;
+  offset.x = after.x - wallWidth / 2 - (before.x - box.x - box.width / 2) * ratio;
+  offset.y = after.y - height / 2 - (before.y - box.y - box.height / 2) * ratio;
+  zoom = nextZoom;
+  invalidate();
+}
+
+function clientPoint(x, y) {
+  const rect = preview.getBoundingClientRect();
+  return { x: (x - rect.left) * wallWidth / rect.width, y: (y - rect.top) * layout().height / rect.height };
+}
+
+const pointers = new Map();
+function gesture() {
+  const [first, second] = pointers.values();
+  if (!second) return { center: clientPoint(first.x, first.y), distance: 0 };
+  return {
+    center: clientPoint((first.x + second.x) / 2, (first.y + second.y) / 2),
+    distance: Math.hypot(first.x - second.x, first.y - second.y),
+  };
+}
+
+preview.addEventListener('pointerdown', (event) => {
+  if (event.button !== 0 || pointers.size >= 2) return;
+  preview.setPointerCapture(event.pointerId);
+  pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+});
+preview.addEventListener('pointermove', (event) => {
+  if (!pointers.has(event.pointerId)) return;
+  const before = gesture();
+  pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  const after = gesture();
+  const ratio = before.distance && after.distance ? after.distance / before.distance : 1;
+  changeZoom(zoom * ratio, before.center, after.center);
+});
+for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  preview.addEventListener(name, (event) => pointers.delete(event.pointerId));
+}
+preview.addEventListener('wheel', (event) => {
+  event.preventDefault();
+  const multiplier = event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? 300 : 1;
+  changeZoom(zoom * Math.exp(-event.deltaY * multiplier * .002), clientPoint(event.clientX, event.clientY));
+}, { passive: false });
+preview.addEventListener('keydown', (event) => {
+  const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+  if (!direction) return;
+  event.preventDefault();
+  offset.x += direction[0];
+  offset.y += direction[1];
+  invalidate();
+});
+
+function saveRegion(id) {
+  const { height, regions } = layout();
+  const region = regions.find((item) => item.id === id);
+  const canvas = document.createElement('canvas');
+  canvas.width = region.width;
+  canvas.height = region.height;
+  const ctx = canvas.getContext('2d');
+  const density = region.width / region.widthMm;
+  ctx.setTransform(density, 0, 0, density, -region.x * density, -region.y * density);
+  ctx.imageSmoothingQuality = 'high';
+  paintRegion(ctx, region, imageBox(height));
+  const note = $('export-note');
+  canvas.toBlob((blob) => {
+    if (!blob) { note.textContent = '导出失败，请重试。'; return; }
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `retroid-pocket-duo-${id}-${region.width}x${region.height}.png`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 15000);
+    note.textContent = `已请求下载${id === 'top' ? '上屏' : '下屏'} PNG。`;
+  }, 'image/png');
+}
+
+$('source').addEventListener('change', (event) => {
+  loadFile(event.target.files[0]);
+  event.target.value = '';
+});
+$('upload').addEventListener('dragover', (event) => {
+  event.preventDefault();
+  $('upload').classList.add('over');
+});
+$('upload').addEventListener('dragleave', () => $('upload').classList.remove('over'));
+$('upload').addEventListener('drop', (event) => {
+  event.preventDefault();
+  $('upload').classList.remove('over');
+  loadFile(event.dataTransfer.files[0]);
+});
+$('sample').addEventListener('click', loadSample);
+$('reset').addEventListener('click', resetFraming);
+$('gap').addEventListener('input', (event) => {
+  updateGap(event.target.valueAsNumber);
+  $('gap-number').value = gap;
+});
+$('gap-number').addEventListener('input', (event) => updateGap(event.target.valueAsNumber));
+$('gap-number').addEventListener('change', (event) => { event.target.value = gap; });
+$('zoom').addEventListener('input', (event) => {
+  changeZoom(event.target.valueAsNumber / 100, { x: wallWidth / 2, y: layout().height / 2 });
+});
+for (const { id } of screens) $('save-' + id).addEventListener('click', () => saveRegion(id));
+loadSample();
+</script>
+</html>
