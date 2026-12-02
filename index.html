@@ -33,6 +33,7 @@
   #status { overflow-wrap: anywhere; }
   .field { display: grid; gap: 5px; }
   input[type=range] { width: 100%; margin: 4px 0; accent-color: var(--mint); }
+  #show-occluded { accent-color: var(--mint); }
   input[type=number] { width: 5.2rem; border: 1px solid #38506a; border-radius: 7px; padding: 4px 6px; background: #0e1823; color: inherit; }
   .section { border-top: 1px solid var(--line); padding-top: 12px; }
   .export { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
@@ -47,6 +48,7 @@
     <section class="panel stack" aria-labelledby="preview-title">
       <div class="row"><h2 id="preview-title">双屏预览</h2><span class="hint" id="preview-gap"></span></div>
       <div class="stage"><canvas id="preview" aria-label="按屏幕实体比例合成的双屏预览" tabindex="0"></canvas></div>
+      <label class="hint"><input type="checkbox" id="show-occluded"> 查看被遮挡的原图区域</label>
       <p class="hint">拖动取景，滚轮或双指缩放。选中预览后可用方向键微调。</p>
     </section>
     <section class="panel stack controls" aria-label="壁纸设置">
@@ -55,7 +57,8 @@
       <div class="field section">
         <div class="row"><label for="gap-number">屏间距</label><div><input id="gap-number" type="number" min="0" max="60" step="0.5" value="12" aria-label="屏间距，毫米"> mm</div></div>
         <input id="gap" type="range" min="0" max="60" step="0.5" value="12" aria-label="调整屏间距">
-        <p class="hint">12 mm 是初始估值。常用开合角度下，填入从正面看到的上屏发光区底边到下屏发光区顶边的垂直距离，或用校准图微调。</p>
+        <output id="skipped-rows" for="gap gap-number zoom"></output>
+        <p class="hint">导出时会跳过两屏之间的这段原图。12 mm 是估值，可按常用开合角度下正视两屏发光区的边缘距离微调。</p>
       </div>
       <div class="field section">
         <div class="row"><label for="zoom">缩放</label><output id="zoom-value" for="zoom">100%</output></div>
@@ -105,8 +108,12 @@ function layout() {
   };
 }
 
+function coverScale(height) {
+  return Math.max(wallWidth / source.width, height / source.height);
+}
+
 function imageBox(height) {
-  const scale = Math.max(wallWidth / source.width, height / source.height) * zoom;
+  const scale = coverScale(height) * zoom;
   const width = source.width * scale;
   const imageHeight = source.height * scale;
   const marginX = Math.max(0, (width - wallWidth) / 2);
@@ -138,11 +145,15 @@ function render() {
   context.fillStyle = '#0d1621';
   context.fillRect(0, 0, wallWidth, height);
   if (gap > 0) {
+    const showOccluded = $('show-occluded').checked;
+    if (showOccluded) paintRegion(context, {
+      x: 0, y: upperScreen.heightMm, widthMm: wallWidth, heightMm: gap,
+    }, box);
     context.save();
     context.beginPath();
     context.rect(0, upperScreen.heightMm, wallWidth, gap);
     context.clip();
-    context.strokeStyle = '#314257';
+    context.strokeStyle = showOccluded ? '#ffc98c' : '#314257';
     context.lineWidth = 0.24;
     context.beginPath();
     for (let x = -gap; x < wallWidth; x += 3) {
@@ -154,6 +165,8 @@ function render() {
   }
   for (const region of regions) paintRegion(context, region, box);
   $('preview-gap').textContent = `屏间距 ${gap} mm`;
+  $('skipped-rows').value = `跳过原图约 ${Math.round(gap / box.scale)} 像素高的区域`;
+  $('zoom').max = Math.max(500, Math.ceil(zoom * 100));
   $('zoom').value = Math.round(zoom * 100);
   $('zoom-value').value = `${Math.round(zoom * 100)}%`;
 }
@@ -235,7 +248,20 @@ async function loadFile(file) {
 
 function updateGap(value) {
   if (!Number.isFinite(value)) return;
-  gap = clamp(Math.round(value * 2) / 2, 0, 60);
+  const nextGap = clamp(Math.round(value * 2) / 2, 0, 60);
+  if (nextGap === gap) return;
+  const oldBox = imageBox(layout().height);
+  gap = nextGap;
+  const { height } = layout();
+  const minimumScale = coverScale(height);
+  const nextScale = Math.max(oldBox.scale, minimumScale);
+  const ratio = nextScale / oldBox.scale;
+  // Keep the upper crop anchored while moving the lower crop past the hidden band.
+  const anchorY = upperScreen.heightMm;
+  const imageY = anchorY + (oldBox.y - anchorY) * ratio;
+  zoom = nextScale / minimumScale;
+  offset.x *= ratio;
+  offset.y = imageY + (source.height * nextScale - height) / 2;
   $('gap').value = gap;
   invalidate();
 }
@@ -243,7 +269,7 @@ function updateGap(value) {
 function changeZoom(value, before, after = before) {
   const { height } = layout();
   const box = imageBox(height);
-  const nextZoom = clamp(value, 1, 5);
+  const nextZoom = clamp(value, 1, Math.max(5, Number($('zoom').max) / 100));
   const ratio = nextZoom / zoom;
   offset.x = after.x - wallWidth / 2 - (before.x - box.x - box.width / 2) * ratio;
   offset.y = after.y - height / 2 - (before.y - box.y - box.height / 2) * ratio;
@@ -337,6 +363,7 @@ $('upload').addEventListener('drop', (event) => {
 });
 $('sample').addEventListener('click', loadSample);
 $('reset').addEventListener('click', resetFraming);
+$('show-occluded').addEventListener('change', invalidate);
 $('gap').addEventListener('input', (event) => {
   updateGap(event.target.valueAsNumber);
   $('gap-number').value = gap;
