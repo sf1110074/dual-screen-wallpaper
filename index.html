@@ -55,10 +55,10 @@
       <label class="upload" id="upload"><strong>选择壁纸</strong><span class="hint">点击或拖入 JPG、PNG、WebP</span><input type="file" id="source" accept="image/*"></label>
       <div class="row"><p class="hint" id="status" role="status">校准图已载入</p><button id="sample">载入校准图</button></div>
       <div class="field section">
-        <div class="row"><label for="gap-number">屏间距</label><div><input id="gap-number" type="number" min="0" max="60" step="0.5" value="12" aria-label="屏间距，毫米"> mm</div></div>
-        <input id="gap" type="range" min="0" max="60" step="0.5" value="12" aria-label="调整屏间距">
+        <div class="row"><label for="gap-number">屏间距</label><div><input id="gap-number" type="number" min="0" max="60" step="0.5" value="22" aria-label="屏间距，毫米"> mm</div></div>
+        <input id="gap" type="range" min="0" max="60" step="0.5" value="22" aria-label="调整屏间距">
         <output id="skipped-rows" for="gap gap-number zoom"></output>
-        <p class="hint">导出时会跳过两屏之间的这段原图。12 mm 是估值，可按常用开合角度下正视两屏发光区的边缘距离微调。</p>
+        <p class="hint">导出时会跳过两屏之间的这段原图。默认 22 mm，可按常用开合角度下正视两屏发光区的边缘距离微调。</p>
       </div>
       <div class="field section">
         <div class="row"><label for="zoom">缩放</label><output id="zoom-value" for="zoom">100%</output></div>
@@ -92,7 +92,7 @@ const [upperScreen, lowerScreen] = screens;
 const wallWidth = upperScreen.widthMm;
 const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
 let source;
-let gap = 12;
+let gap = $('gap-number').valueAsNumber;
 let zoom = 1;
 let offset = { x: 0, y: 0 };
 let requestId = 0;
