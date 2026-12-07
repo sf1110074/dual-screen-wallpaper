@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Retroid Pocket Duo 双屏壁纸</title>
+<title>Retroid Pocket Duo / Duo Lite Plus 双屏壁纸</title>
 <style>
   :root { color-scheme: dark; font: 16px/1.55 system-ui, 'Microsoft YaHei', sans-serif; color: #eff6ff; background: #0b1017; --line: #2a394c; --muted: #a5b5ca; --mint: #8ef5ce; --panel: #141e2a; }
   * { box-sizing: border-box; }
@@ -10,6 +10,9 @@
   main { max-width: 1160px; margin: auto; padding: clamp(18px, 4vw, 52px); }
   header { padding-bottom: 22px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
   .device { color: var(--mint); font-size: .94rem; font-weight: 650; letter-spacing: .035em; }
+  .model-switch { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .model-switch button[aria-pressed=true] { background: var(--mint); border-color: var(--mint); color: #0e2723; }
+  #screen-specs { margin-top: 8px; }
   h1 { margin: .15em 0 0; font-size: clamp(2rem, 5vw, 3.2rem); letter-spacing: -.045em; line-height: 1.2; }
   h2 { margin: 0; font-size: 1rem; }
   .layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
@@ -43,7 +46,14 @@
   @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } .controls { grid-row: 1; } }
 </style>
 <main>
-  <header><div class="device">Retroid Pocket Duo</div><h1>双屏壁纸工作台</h1></header>
+  <header>
+    <div class="device">Retroid Pocket</div><h1>双屏壁纸工作台</h1>
+    <div class="model-switch" role="group" aria-label="切换机型">
+      <button type="button" data-model="duo" aria-pressed="true">Pocket Duo</button>
+      <button type="button" data-model="duo-lite-plus" aria-pressed="false">Pocket Duo Lite Plus</button>
+    </div>
+    <p class="hint" id="screen-specs" aria-live="polite"></p>
+  </header>
   <div class="layout">
     <section class="panel stack" aria-labelledby="preview-title">
       <div class="row"><h2 id="preview-title">双屏预览</h2><span class="hint" id="preview-gap"></span></div>
@@ -68,8 +78,8 @@
       <div class="stack section">
         <h2>导出 PNG</h2>
         <div class="export">
-          <button id="save-top" class="file">下载上屏 <small>1920 × 1080</small></button>
-          <button id="save-bottom" class="file">下载下屏 <small>1280 × 960</small></button>
+          <button id="save-top" class="file">下载上屏 <small id="top-resolution"></small></button>
+          <button id="save-bottom" class="file">下载下屏 <small id="bottom-resolution"></small></button>
         </div>
         <p class="hint" id="export-note" role="status">图片在浏览器内处理。</p>
       </div>
@@ -81,24 +91,31 @@
 const $ = (id) => document.getElementById(id);
 const preview = $('preview');
 const context = preview.getContext('2d');
-const screens = [
-  { id: 'top', width: 1920, height: 1080, diagonal: 5.5 },
-  { id: 'bottom', width: 1280, height: 960, diagonal: 4.5 },
-].map((screen) => {
-  const mmPerPixel = screen.diagonal * 25.4 / Math.hypot(screen.width, screen.height);
-  return { ...screen, widthMm: screen.width * mmPerPixel, heightMm: screen.height * mmPerPixel };
-});
-const [upperScreen, lowerScreen] = screens;
+function screen(id, width, height, diagonal) {
+  const mmPerPixel = diagonal * 25.4 / Math.hypot(width, height);
+  return { id, width, height, diagonal, widthMm: width * mmPerPixel, heightMm: height * mmPerPixel };
+}
+
+const upperScreen = screen('top', 1920, 1080, 5.5);
+const lowerScreens = {
+  duo: screen('bottom', 1280, 960, 4.5),
+  'duo-lite-plus': screen('bottom', 1280, 960, 4.2),
+};
+const modelButtons = document.querySelectorAll('[data-model]');
+const defaultGap = $('gap-number').valueAsNumber;
+const modelGaps = new Map();
+let model = 'duo';
 const wallWidth = upperScreen.widthMm;
 const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
 let source;
-let gap = $('gap-number').valueAsNumber;
+let gap = defaultGap;
 let zoom = 1;
 let offset = { x: 0, y: 0 };
 let requestId = 0;
 let renderPending = false;
 
 function layout() {
+  const lowerScreen = lowerScreens[model];
   return {
     height: upperScreen.heightMm + gap + lowerScreen.heightMm,
     regions: [
@@ -252,18 +269,45 @@ function updateGap(value) {
   if (nextGap === gap) return;
   const oldBox = imageBox(layout().height);
   gap = nextGap;
+  modelGaps.set(model, gap);
+  $('gap').value = gap;
+  retainFraming(oldBox);
+}
+
+function retainFraming(oldBox) {
   const { height } = layout();
   const minimumScale = coverScale(height);
   const nextScale = Math.max(oldBox.scale, minimumScale);
   const ratio = nextScale / oldBox.scale;
-  // Keep the upper crop anchored while moving the lower crop past the hidden band.
+  // Anchor the upper crop at the seam when the overall layout changes.
   const anchorY = upperScreen.heightMm;
   const imageY = anchorY + (oldBox.y - anchorY) * ratio;
   zoom = nextScale / minimumScale;
   offset.x *= ratio;
   offset.y = imageY + (source.height * nextScale - height) / 2;
-  $('gap').value = gap;
   invalidate();
+}
+
+function updateModelLabels() {
+  const lowerScreen = lowerScreens[model];
+  for (const button of modelButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset.model === model));
+  }
+  for (const display of [upperScreen, lowerScreen]) {
+    $(display.id + '-resolution').textContent = `${display.width} × ${display.height}`;
+  }
+  $('screen-specs').textContent = `上屏 ${upperScreen.diagonal} 英寸 · 16:9　 下屏 ${lowerScreen.diagonal} 英寸 · 4:3`;
+}
+
+function switchModel(nextModel) {
+  if (model === nextModel) return;
+  const oldBox = imageBox(layout().height);
+  model = nextModel;
+  gap = modelGaps.get(model) ?? defaultGap;
+  $('gap').value = gap;
+  $('gap-number').value = gap;
+  updateModelLabels();
+  retainFraming(oldBox);
 }
 
 function changeZoom(value, before, after = before) {
@@ -334,11 +378,12 @@ function saveRegion(id) {
   ctx.imageSmoothingQuality = 'high';
   paintRegion(ctx, region, imageBox(height));
   const note = $('export-note');
+  const filename = `retroid-pocket-${model}-${id}-${region.width}x${region.height}.png`;
   canvas.toBlob((blob) => {
     if (!blob) { note.textContent = '导出失败，请重试。'; return; }
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `retroid-pocket-duo-${id}-${region.width}x${region.height}.png`;
+    link.download = filename;
     document.body.append(link);
     link.click();
     link.remove();
@@ -373,7 +418,9 @@ $('gap-number').addEventListener('change', (event) => { event.target.value = gap
 $('zoom').addEventListener('input', (event) => {
   changeZoom(event.target.valueAsNumber / 100, { x: wallWidth / 2, y: layout().height / 2 });
 });
-for (const { id } of screens) $('save-' + id).addEventListener('click', () => saveRegion(id));
+for (const id of ['top', 'bottom']) $('save-' + id).addEventListener('click', () => saveRegion(id));
+for (const button of modelButtons) button.addEventListener('click', () => switchModel(button.dataset.model));
+updateModelLabels();
 loadSample();
 </script>
 </html>
