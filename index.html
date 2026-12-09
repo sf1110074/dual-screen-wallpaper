@@ -14,7 +14,7 @@
   .model-switch { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 19px; }
   .model-switch button { gap: 8px; justify-content: flex-start; text-align: left; background: #181c31; border-color: #414863; min-height: 50px; }
   .model-switch button:hover { background: #292e48; }
-  [data-model=duo-lite-plus], main[data-active-model=duo-lite-plus] { --accent: #91d7ff; }
+  [data-model=duo-lite-plus], main[data-active-model=duo-lite-plus] { --accent: #9ce8b3; }
   [data-model=thor], main[data-active-model=thor] { --accent: #d2b8ff; }
   [data-model=rg-dds], main[data-active-model=rg-dds] { --accent: #ffc397; }
   .model-switch button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #11182a; }
@@ -136,7 +136,7 @@ const profiles = {
   },
   'duo-lite-plus': {
     top: retroidTop, bottom: screen('bottom', 1280, 960, 4.2, '4:3'),
-    gap: 325, filename: 'retroid-pocket-duo-lite-plus',
+    gap: 400, gapBasis: '按原始正面图估算的初值', filename: 'retroid-pocket-duo-lite-plus',
   },
   thor: {
     top: screen('top', 1920, 1080, 6, '16:9'), bottom: screen('bottom', 1240, 1080, 3.92, '31:27'),
@@ -144,12 +144,12 @@ const profiles = {
   },
   'rg-dds': {
     top: screen('top', 1200, 720, 4.7, '5:3', 300), bottom: screen('bottom', 960, 720, 4, '4:3', 300),
-    gap: 270, estimatedGap: true, filename: 'anbernic-rg-dds',
+    gap: 270, gapBasis: '按官方正面图估算的初值', filename: 'anbernic-rg-dds',
   },
 };
 const shells = {
   duo: { width: 162, crown: 8, chin: 12, radius: 9, color: ['#ad86d3', '#644c8e', '#35264e'], translucent: true },
-  'duo-lite-plus': { width: 158, crown: 8, chin: 13, radius: 8, color: ['#d8cfcc', '#9c9294', '#655e65'] },
+  'duo-lite-plus': { width: 158, crown: 8, chin: 13, radius: 8, color: ['#94c8a8', '#407d64', '#233f39'], translucent: true },
   thor: { width: 150, crown: 6, chin: 17, radius: 9, color: ['#fcffff', '#c8d3d7', '#849197'], leftStickFirst: true },
   'rg-dds': { width: 166, crown: 15, chin: 13, radius: 10, color: ['#65749e', '#35446c', '#222c4a'], leftStickFirst: true, lidSpeakers: true },
 };
@@ -162,10 +162,10 @@ const photoSources = {
     hinge: [[307, 496], [1138, 496], [1139, 553], [307, 553]],
   },
   'duo-lite-plus': {
-    asset: 'duo-lite-plus-front', sourceWidth: 480, note: '灰色正面原图',
-    top: { screen: [[156, 69], [322, 69], [322, 164], [156, 164]], outline: [[133, 79], [136, 70], [142, 63], [151, 60], [327, 60], [335, 62], [342, 68], [345, 77], [345, 173], [134, 173]] },
-    bottom: { screen: [[181, 197], [298, 197], [298, 284], [181, 284]], outline: [[134, 185], [344, 185], [344, 284], [341, 292], [335, 297], [327, 299], [152, 299], [143, 297], [137, 291], [133, 282]] },
-    hinge: [[134, 167], [345, 167], [345, 190], [134, 190]],
+    asset: 'duo-lite-plus-clear-green', sourceOrigin: [264, 16], note: '基于正面原图重建绿透材质',
+    top: { screen: [[378, 79], [1070, 79], [1070, 465], [378, 465]], outline: [[266, 20], [1182, 20], [1182, 510], [266, 510]] },
+    bottom: { screen: [[481, 599], [967, 599], [967, 967], [481, 967]], outline: [[266, 549], [1182, 549], [1182, 1053], [266, 1053]] },
+    hinge: [[275, 499], [1169, 499], [1169, 562], [275, 562]],
   },
   thor: {
     asset: 'thor-front', sourceOrigin: [602, 88], note: '白色实机照片 · Retro Dodo',
@@ -305,9 +305,8 @@ function loadShellPhoto(id) {
   const image = new Image();
   image.onload = () => {
     try {
-      const scale = image.naturalWidth / (info.sourceWidth ?? image.naturalWidth);
       const [originX, originY] = info.sourceOrigin ?? [0, 0];
-      const inAsset = (points) => points.map(([x, y]) => [(x - originX) * scale, (y - originY) * scale]);
+      const inAsset = (points) => points.map(([x, y]) => [x - originX, y - originY]);
       const photo = {};
       for (const name of ['top', 'bottom']) {
         const { screen, outline } = info[name];
@@ -629,7 +628,7 @@ function updateModelLabels() {
     $(id).max = Math.round(60 / profile.top.mmPerPixel);
     $(id).value = gap;
   }
-  const defaultLabel = profile.estimatedGap ? '按官方正面图估算的初值' : '默认';
+  const defaultLabel = profile.gapBasis ?? '默认';
   $('gap-hint').textContent = `${defaultLabel} ${profile.gap} px。以当前机型上屏像素为单位，可用校准图按实机开合角度微调。`;
 }
 
