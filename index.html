@@ -87,6 +87,7 @@
         <label class="hint"><input type="checkbox" id="show-shell" checked> 显示产品图机身</label>
         <label class="hint"><input type="checkbox" id="show-occluded"> 查看被遮挡的原图区域</label>
         <a class="hint photo-credit" id="photo-credit" target="_blank" rel="noopener noreferrer" hidden>产品图来源</a>
+        <span class="hint" id="photo-note" hidden></span>
       </div>
       <p class="hint">拖动取景，滚轮或双指缩放。选中预览后可用方向键微调。</p>
     </section>
@@ -148,30 +149,29 @@ const profiles = {
 };
 const shells = {
   duo: { width: 162, crown: 8, chin: 12, radius: 9, color: ['#ad86d3', '#644c8e', '#35264e'], translucent: true },
-  'duo-lite-plus': { width: 158, crown: 8, chin: 13, radius: 8, color: ['#94c8a8', '#407d64', '#233f39'], translucent: true },
-  thor: { width: 150, crown: 6, chin: 11, radius: 9, color: ['#7c818a', '#505561', '#292c33'] },
+  'duo-lite-plus': { width: 158, crown: 8, chin: 13, radius: 8, color: ['#d8cfcc', '#9c9294', '#655e65'] },
+  thor: { width: 150, crown: 6, chin: 17, radius: 9, color: ['#fcffff', '#c8d3d7', '#849197'], leftStickFirst: true },
   'rg-dds': { width: 166, crown: 15, chin: 13, radius: 10, color: ['#65749e', '#35446c', '#222c4a'], leftStickFirst: true, lidSpeakers: true },
 };
 // Screen corners run clockwise from top-left. The outlines isolate each photographed face.
 const photoSources = {
   duo: {
-    credit: 'https://pocketretrogamer.com/blog/retroid-pocket-duo',
-    top: { screen: [[359, 550], [832, 550], [832, 817], [359, 817]], outline: [[279, 581], [282, 560], [294, 543], [318, 526], [345, 523], [847, 523], [874, 527], [896, 544], [907, 564], [909, 594], [906, 829], [899, 846], [873, 851], [308, 851], [286, 843], [282, 829]] },
-    bottom: { screen: [[414, 896], [773, 896], [790, 1006], [397, 1006]], outline: [[286, 886], [902, 886], [909, 910], [932, 998], [932, 1009], [922, 1021], [904, 1027], [282, 1027], [260, 1019], [251, 1007], [255, 988]] },
-    hinge: [[291, 851], [897, 851], [904, 891], [284, 891]],
+    asset: 'duo-front', sourceOrigin: [294, 57], note: '基于正面原图重建紫透材质',
+    top: { screen: [[417, 116], [1029, 116], [1029, 460], [417, 460]], outline: [[298, 58], [1147, 58], [1147, 500], [298, 500]] },
+    bottom: { screen: [[492, 587], [955, 587], [955, 931], [492, 931]], outline: [[298, 545], [1147, 545], [1147, 993], [298, 993]] },
+    hinge: [[307, 496], [1138, 496], [1139, 553], [307, 553]],
   },
   'duo-lite-plus': {
-    credit: 'https://www.dockandplay.com/products/retroid-pocket-duo-lite-pack',
-    tint: 'hue-rotate(-15deg)',
-    top: { screen: [[290, 381], [540, 435], [539, 657], [290, 583]], outline: [[253, 393], [257, 375], [271, 363], [288, 357], [305, 360], [539, 413], [556, 421], [570, 435], [579, 453], [582, 474], [580, 675], [575, 685], [562, 688], [255, 598], [252, 589]] },
-    bottom: { screen: [[259, 653], [484, 699], [305, 745], [121, 687]], outline: [[66, 678], [70, 670], [82, 665], [104, 657], [248, 625], [257, 625], [570, 690], [580, 694], [585, 705], [583, 716], [568, 722], [382, 768], [364, 769], [334, 762], [81, 684]] },
-    hinge: [[256, 600], [579, 690], [582, 724], [253, 642]],
+    asset: 'duo-lite-plus-front', sourceWidth: 480, note: '灰色正面原图',
+    top: { screen: [[156, 69], [322, 69], [322, 164], [156, 164]], outline: [[133, 79], [136, 70], [142, 63], [151, 60], [327, 60], [335, 62], [342, 68], [345, 77], [345, 173], [134, 173]] },
+    bottom: { screen: [[181, 197], [298, 197], [298, 284], [181, 284]], outline: [[134, 185], [344, 185], [344, 284], [341, 292], [335, 297], [327, 299], [152, 299], [143, 297], [137, 291], [133, 282]] },
+    hinge: [[134, 167], [345, 167], [345, 190], [134, 190]],
   },
   thor: {
-    credit: 'https://droix.net/product/ayn-thor/',
-    top: { screen: [[587, 201], [1297, 423], [1170, 884], [485, 620]], outline: [[444, 627], [455, 576], [536, 249], [545, 218], [555, 196], [575, 183], [599, 180], [1292, 398], [1313, 408], [1327, 426], [1332, 446], [1328, 470], [1214, 893], [1205, 904], [1178, 896]] },
-    bottom: { screen: [[586, 771], [969, 911], [779, 1138], [382, 982]], outline: [[172, 951], [176, 938], [416, 694], [435, 686], [1181, 958], [1201, 962], [1185, 986], [968, 1213], [941, 1236], [919, 1246], [888, 1249], [859, 1242], [186, 976], [173, 963]] },
-    hinge: [[448, 632], [1203, 902], [1198, 962], [418, 688]],
+    asset: 'thor-front', sourceOrigin: [602, 88], note: '白色实机照片 · Retro Dodo',
+    top: { screen: [[654, 116], [1307, 113], [1308, 482], [650, 485]], outline: [[618, 130], [622, 116], [631, 105], [647, 99], [665, 97], [1307, 94], [1325, 97], [1340, 106], [1346, 121], [1348, 139], [1351, 489], [1348, 495], [623, 500], [614, 495]] },
+    bottom: { screen: [[797, 579], [1164, 577], [1167, 901], [796, 901]], outline: [[615, 552], [625, 546], [1341, 546], [1351, 555], [1355, 923], [1352, 941], [1346, 952], [1334, 961], [1315, 966], [652, 968], [636, 963], [624, 954], [615, 941], [611, 920]] },
+    hinge: [[618, 496], [1348, 493], [1354, 555], [612, 558]],
   },
   'rg-dds': {
     credit: 'https://anbernic.com/products/rg-dds',
@@ -305,27 +305,30 @@ function loadShellPhoto(id) {
   const image = new Image();
   image.onload = () => {
     try {
+      const scale = image.naturalWidth / (info.sourceWidth ?? image.naturalWidth);
+      const [originX, originY] = info.sourceOrigin ?? [0, 0];
+      const inAsset = (points) => points.map(([x, y]) => [(x - originX) * scale, (y - originY) * scale]);
       const photo = {};
       for (const name of ['top', 'bottom']) {
         const { screen, outline } = info[name];
-        photo[name] = photoPlane(image, outline, screen, faceBounds, 920, 520);
+        photo[name] = photoPlane(image, inAsset(outline), inAsset(screen), faceBounds, 920, 520);
       }
-      photo.hinge = photoPlane(image, info.hinge, info.hinge, { x: 0, y: 0, width: 1, height: 1 }, 720, 76);
+      const hinge = inAsset(info.hinge);
+      photo.hinge = photoPlane(image, hinge, hinge, { x: 0, y: 0, width: 1, height: 1 }, 720, 76);
       photoCache.set(id, photo);
       if (model === id) invalidate();
     } catch (error) {
       console.warn(`无法处理 ${id} 的产品图，已保留机身示意。`, error);
     }
   };
-  image.src = embeddedPhotos[id] ?? `assets/${id}.webp`;
+  const asset = info.asset ?? id;
+  image.src = embeddedPhotos[asset] ?? `assets/${asset}.webp`;
 }
 
 function drawShellPhoto(ctx, photo, shell, regions, gapMm) {
   const [top, bottom] = regions;
   const split = top.heightMm + gapMm / 2;
   const hingeWidth = shell.width - 2;
-  ctx.save();
-  ctx.filter = photoSources[model].tint ?? 'none';
   if (gapMm > 0) ctx.drawImage(photo.hinge, (top.widthMm - hingeWidth) / 2, top.heightMm, hingeWidth, gapMm);
   for (const region of regions) {
     const { x, y, widthMm: width, heightMm: height } = region;
@@ -342,7 +345,6 @@ function drawShellPhoto(ctx, photo, shell, regions, gapMm) {
     ctx.drawImage(photo[region.id], drawX, drawY, drawWidth, drawHeight);
     ctx.restore();
   }
-  ctx.restore();
 }
 
 function rounded(ctx, x, y, width, height, radius, fill, stroke) {
@@ -461,8 +463,12 @@ function render() {
   if (shell) loadShellPhoto(model);
   const photo = shell ? photoCache.get(model) : null;
   const credit = $('photo-credit');
-  credit.hidden = !photo;
-  if (photo) credit.href = photoSources[model].credit;
+  const note = $('photo-note');
+  const info = photoSources[model];
+  credit.hidden = !photo || !info.credit;
+  note.hidden = !photo || !info.note;
+  if (!credit.hidden) credit.href = info.credit;
+  if (!note.hidden) note.textContent = info.note;
   const view = previewBounds(height, shell);
   previewView = view;
   const pixelsPerMm = 960 / view.width;
