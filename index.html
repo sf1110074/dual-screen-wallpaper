@@ -195,9 +195,9 @@ let requestId = 0;
 let renderPending = false;
 let previewView;
 
-function layout() {
+function layout(gapPixels = gap) {
   const { top, bottom } = profile;
-  const gapMm = gap * top.mmPerPixel;
+  const gapMm = gapPixels * top.mmPerPixel;
   return {
     height: top.heightMm + gapMm + bottom.heightMm,
     gapMm,
@@ -456,9 +456,12 @@ function drawShell(ctx, shell, regions, gapMm, height) {
 function render() {
   renderPending = false;
   const { widthMm: wallWidth, heightMm: seamY } = profile.top;
-  const { height, regions, gapMm } = layout();
-  const box = imageBox(height);
+  const crop = layout();
+  const box = imageBox(crop.height);
   const shell = $('show-shell').checked ? shells[model] : null;
+  // The case uses the model's fixed geometry while the wallpaper uses the edited crop gap.
+  const display = shell ? layout(profile.gap) : crop;
+  const { height, regions, gapMm: visibleGap } = display;
   if (shell) loadShellPhoto(model);
   const photo = shell ? photoCache.get(model) : null;
   const credit = $('photo-credit');
@@ -469,7 +472,7 @@ function render() {
   if (!credit.hidden) credit.href = info.credit;
   if (!note.hidden) note.textContent = info.note;
   const view = previewBounds(height, shell);
-  previewView = view;
+  previewView = { ...view, gapMm: visibleGap };
   const pixelsPerMm = 960 / view.width;
   const pixelHeight = Math.round(view.height * pixelsPerMm);
   if (preview.width !== 960 || preview.height !== pixelHeight) {
@@ -480,34 +483,41 @@ function render() {
   context.clearRect(0, 0, preview.width, preview.height);
   const verticalScale = preview.height / view.height;
   context.setTransform(pixelsPerMm, 0, 0, verticalScale, -view.x * pixelsPerMm, -view.y * verticalScale);
-  if (photo) drawShellPhoto(context, photo, shell, regions, gapMm);
-  else if (shell) drawShell(context, shell, regions, gapMm, height);
+  if (photo) drawShellPhoto(context, photo, shell, regions, visibleGap);
+  else if (shell) drawShell(context, shell, regions, visibleGap, height);
   else {
     context.fillStyle = '#0d1621';
     context.fillRect(0, 0, wallWidth, height);
   }
   const showOccluded = $('show-occluded').checked;
-  if (gapMm > 0 && (!shell || showOccluded)) {
-    if (showOccluded) paintRegion(context, {
-      x: 0, y: seamY, widthMm: wallWidth, heightMm: gapMm,
-    }, box);
+  if (crop.gapMm > 0 && (!shell || showOccluded)) {
+    if (showOccluded) {
+      context.save();
+      context.translate(0, seamY);
+      context.scale(1, visibleGap / crop.gapMm);
+      context.translate(0, -seamY);
+      paintRegion(context, { x: 0, y: seamY, widthMm: wallWidth, heightMm: crop.gapMm }, box);
+      context.restore();
+    }
     context.save();
     context.beginPath();
-    context.rect(0, seamY, wallWidth, gapMm);
+    context.rect(0, seamY, wallWidth, visibleGap);
     context.clip();
     context.strokeStyle = showOccluded ? '#ffc98c' : '#314257';
     context.lineWidth = 0.24;
     context.beginPath();
-    for (let x = -gapMm; x < wallWidth; x += 3) {
-      context.moveTo(x, seamY + gapMm);
-      context.lineTo(x + gapMm, seamY);
+    for (let x = -visibleGap; x < wallWidth; x += 3) {
+      context.moveTo(x, seamY + visibleGap);
+      context.lineTo(x + visibleGap, seamY);
     }
     context.stroke();
     context.restore();
   }
-  for (const region of regions) paintRegion(context, region, box);
-  $('preview-gap').textContent = `屏间距 ${gap} px · ${gapMm.toFixed(1)} mm`;
-  $('skipped-rows').value = `跳过原图约 ${Math.round(gapMm / box.scale)} 像素高的区域`;
+  const [top, bottom] = regions;
+  paintRegion(context, top, box);
+  paintRegion(context, bottom, { ...box, y: box.y + visibleGap - crop.gapMm });
+  $('preview-gap').textContent = `屏间距 ${gap} px · ${crop.gapMm.toFixed(1)} mm`;
+  $('skipped-rows').value = `跳过原图约 ${Math.round(crop.gapMm / box.scale)} 像素高的区域`;
   $('zoom').max = Math.max(500, Math.ceil(zoom * 100));
   $('zoom').value = Math.round(zoom * 100);
   $('zoom-value').value = `${Math.round(zoom * 100)}%`;
@@ -660,6 +670,15 @@ function clientPoint(x, y) {
   return { x: view.x + (x - rect.left) * view.width / rect.width, y: view.y + (y - rect.top) * view.height / rect.height };
 }
 
+function cropPoint(point) {
+  const seam = profile.top.heightMm;
+  const visibleGap = previewView.gapMm;
+  if (point.y <= seam || visibleGap === 0) return point;
+  const cropGap = gap * profile.top.mmPerPixel;
+  const position = Math.min(1, (point.y - seam) / visibleGap);
+  return { x: point.x, y: point.y + position * (cropGap - visibleGap) };
+}
+
 const pointers = new Map();
 function gesture() {
   const [first, second] = pointers.values();
@@ -681,7 +700,9 @@ preview.addEventListener('pointermove', (event) => {
   pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   const after = gesture();
   const ratio = before.distance && after.distance ? after.distance / before.distance : 1;
-  changeZoom(zoom * ratio, before.center, after.center);
+  const anchor = cropPoint(before.center);
+  const target = { x: anchor.x + after.center.x - before.center.x, y: anchor.y + after.center.y - before.center.y };
+  changeZoom(zoom * ratio, anchor, target);
 });
 for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   preview.addEventListener(name, (event) => pointers.delete(event.pointerId));
@@ -689,7 +710,7 @@ for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
 preview.addEventListener('wheel', (event) => {
   event.preventDefault();
   const multiplier = event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? 300 : 1;
-  changeZoom(zoom * Math.exp(-event.deltaY * multiplier * .002), clientPoint(event.clientX, event.clientY));
+  changeZoom(zoom * Math.exp(-event.deltaY * multiplier * .002), cropPoint(clientPoint(event.clientX, event.clientY)));
 }, { passive: false });
 preview.addEventListener('keydown', (event) => {
   const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
