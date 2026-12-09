@@ -57,6 +57,8 @@
   input[type=range] { width: 100%; margin: 4px 0; accent-color: var(--accent); }
   .preview-options { justify-content: flex-start; column-gap: 16px; }
   .preview-options input { accent-color: var(--accent); }
+  .photo-credit { color: var(--muted); text-underline-offset: .17em; }
+  .photo-credit[hidden] { display: none; }
   input[type=number] { width: 5.2rem; border: 1px solid #38506a; border-radius: 7px; padding: 4px 6px; background: #0e1823; color: inherit; }
   .section { border-top: 1px solid var(--line); padding-top: 12px; }
   .export { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
@@ -82,8 +84,9 @@
       <div class="row"><h2 id="preview-title"><span class="icon icon-dual" aria-hidden="true"></span>双屏预览</h2><span class="hint format" id="preview-gap"></span></div>
       <div class="stage"><canvas id="preview" aria-label="按屏幕实体比例呈现的机身和双屏壁纸预览" tabindex="0"></canvas></div>
       <div class="row preview-options">
-        <label class="hint"><input type="checkbox" id="show-shell" checked> 显示机身示意</label>
+        <label class="hint"><input type="checkbox" id="show-shell" checked> 显示产品图机身</label>
         <label class="hint"><input type="checkbox" id="show-occluded"> 查看被遮挡的原图区域</label>
+        <a class="hint photo-credit" id="photo-credit" target="_blank" rel="noopener noreferrer" hidden>产品图来源</a>
       </div>
       <p class="hint">拖动取景，滚轮或双指缩放。选中预览后可用方向键微调。</p>
     </section>
@@ -149,6 +152,36 @@ const shells = {
   thor: { width: 150, crown: 6, chin: 11, radius: 9, color: ['#7c818a', '#505561', '#292c33'] },
   'rg-dds': { width: 166, crown: 15, chin: 13, radius: 10, color: ['#65749e', '#35446c', '#222c4a'], leftStickFirst: true, lidSpeakers: true },
 };
+// Screen corners run clockwise from top-left. The outlines isolate each photographed face.
+const photoSources = {
+  duo: {
+    credit: 'https://pocketretrogamer.com/blog/retroid-pocket-duo',
+    top: { screen: [[359, 550], [832, 550], [832, 817], [359, 817]], outline: [[279, 581], [282, 560], [294, 543], [318, 526], [345, 523], [847, 523], [874, 527], [896, 544], [907, 564], [909, 594], [906, 829], [899, 846], [873, 851], [308, 851], [286, 843], [282, 829]] },
+    bottom: { screen: [[414, 896], [773, 896], [790, 1006], [397, 1006]], outline: [[286, 886], [902, 886], [909, 910], [932, 998], [932, 1009], [922, 1021], [904, 1027], [282, 1027], [260, 1019], [251, 1007], [255, 988]] },
+    hinge: [[291, 851], [897, 851], [904, 891], [284, 891]],
+  },
+  'duo-lite-plus': {
+    credit: 'https://www.dockandplay.com/products/retroid-pocket-duo-lite-pack',
+    tint: 'hue-rotate(-15deg)',
+    top: { screen: [[290, 381], [540, 435], [539, 657], [290, 583]], outline: [[253, 393], [257, 375], [271, 363], [288, 357], [305, 360], [539, 413], [556, 421], [570, 435], [579, 453], [582, 474], [580, 675], [575, 685], [562, 688], [255, 598], [252, 589]] },
+    bottom: { screen: [[259, 653], [484, 699], [305, 745], [121, 687]], outline: [[66, 678], [70, 670], [82, 665], [104, 657], [248, 625], [257, 625], [570, 690], [580, 694], [585, 705], [583, 716], [568, 722], [382, 768], [364, 769], [334, 762], [81, 684]] },
+    hinge: [[256, 600], [579, 690], [582, 724], [253, 642]],
+  },
+  thor: {
+    credit: 'https://droix.net/product/ayn-thor/',
+    top: { screen: [[587, 201], [1297, 423], [1170, 884], [485, 620]], outline: [[444, 627], [455, 576], [536, 249], [545, 218], [555, 196], [575, 183], [599, 180], [1292, 398], [1313, 408], [1327, 426], [1332, 446], [1328, 470], [1214, 893], [1205, 904], [1178, 896]] },
+    bottom: { screen: [[586, 771], [969, 911], [779, 1138], [382, 982]], outline: [[172, 951], [176, 938], [416, 694], [435, 686], [1181, 958], [1201, 962], [1185, 986], [968, 1213], [941, 1236], [919, 1246], [888, 1249], [859, 1242], [186, 976], [173, 963]] },
+    hinge: [[448, 632], [1203, 902], [1198, 962], [418, 688]],
+  },
+  'rg-dds': {
+    credit: 'https://anbernic.com/products/rg-dds',
+    top: { screen: [[350, 425], [855, 425], [855, 727], [350, 727]], outline: [[200, 419], [204, 398], [216, 378], [240, 357], [264, 352], [938, 352], [964, 358], [984, 374], [998, 398], [1006, 426], [1006, 753], [201, 753]] },
+    bottom: { screen: [[402, 841], [804, 841], [804, 1142], [402, 1142]], outline: [[200, 799], [1005, 799], [1005, 1144], [999, 1167], [985, 1188], [964, 1203], [940, 1208], [266, 1208], [242, 1202], [222, 1188], [208, 1168], [200, 1143]] },
+    hinge: [[205, 752], [1001, 752], [1006, 806], [201, 806]],
+  },
+};
+const photoCache = new Map();
+const embeddedPhotos = {};
 const modelButtons = document.querySelectorAll('[data-model]');
 const modelGaps = new Map();
 let model = 'duo';
@@ -205,8 +238,111 @@ function previewBounds(height, shell) {
   const width = profile.top.widthMm;
   if (!shell) return { x: 0, y: 0, width, height };
   const side = (shell.width - width) / 2;
-  const air = 5;
+  const air = 6;
   return { x: -side - air, y: -shell.crown - air, width: shell.width + air * 2, height: height + shell.crown + shell.chin + air * 2 };
+}
+
+function projectiveMap(corners) {
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = corners;
+  const dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2;
+  const sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3;
+  const determinant = dx1 * dy2 - dx2 * dy1;
+  const g = (sx * dy2 - sy * dx2) / determinant;
+  const h = (dx1 * sy - dy1 * sx) / determinant;
+  const a = x1 - x0 + g * x1, b = x3 - x0 + h * x3;
+  const d = y1 - y0 + g * y1, e = y3 - y0 + h * y3;
+  return (u, v) => {
+    const scale = 1 + g * u + h * v;
+    return [(a * u + b * v + x0) / scale, (d * u + e * v + y0) / scale];
+  };
+}
+
+function photoPlane(image, polygon, corners, bounds, width, height) {
+  const masked = document.createElement('canvas');
+  masked.width = image.naturalWidth;
+  masked.height = image.naturalHeight;
+  const mask = masked.getContext('2d', { willReadFrequently: true });
+  mask.beginPath();
+  polygon.forEach(([x, y], index) => index ? mask.lineTo(x, y) : mask.moveTo(x, y));
+  mask.closePath();
+  mask.clip();
+  mask.drawImage(image, 0, 0);
+  const sourcePixels = mask.getImageData(0, 0, masked.width, masked.height).data;
+  const result = document.createElement('canvas');
+  result.width = width;
+  result.height = height;
+  const ctx = result.getContext('2d');
+  const out = ctx.createImageData(width, height);
+  const project = projectiveMap(corners);
+  for (let y = 0; y < height; y++) {
+    const v = bounds.y + (y + .5) * bounds.height / height;
+    for (let x = 0; x < width; x++) {
+      const u = bounds.x + (x + .5) * bounds.width / width;
+      const [sx, sy] = project(u, v);
+      const ix = Math.floor(sx - .5), iy = Math.floor(sy - .5);
+      if (ix < 0 || iy < 0 || ix + 1 >= masked.width || iy + 1 >= masked.height) continue;
+      const fx = sx - .5 - ix, fy = sy - .5 - iy;
+      const at = (iy * masked.width + ix) * 4;
+      const below = at + masked.width * 4;
+      const target = (y * width + x) * 4;
+      for (let channel = 0; channel < 4; channel++) {
+        const a = sourcePixels[at + channel] * (1 - fx) + sourcePixels[at + 4 + channel] * fx;
+        const b = sourcePixels[below + channel] * (1 - fx) + sourcePixels[below + 4 + channel] * fx;
+        out.data[target + channel] = a * (1 - fy) + b * fy;
+      }
+    }
+  }
+  ctx.putImageData(out, 0, 0);
+  return result;
+}
+
+const faceBounds = { x: -.64, y: -.33, width: 2.28, height: 1.72 };
+
+function loadShellPhoto(id) {
+  if (photoCache.has(id)) return;
+  photoCache.set(id, null);
+  const info = photoSources[id];
+  const image = new Image();
+  image.onload = () => {
+    try {
+      const photo = {};
+      for (const name of ['top', 'bottom']) {
+        const { screen, outline } = info[name];
+        photo[name] = photoPlane(image, outline, screen, faceBounds, 920, 520);
+      }
+      photo.hinge = photoPlane(image, info.hinge, info.hinge, { x: 0, y: 0, width: 1, height: 1 }, 720, 76);
+      photoCache.set(id, photo);
+      if (model === id) invalidate();
+    } catch (error) {
+      console.warn(`无法处理 ${id} 的产品图，已保留机身示意。`, error);
+    }
+  };
+  image.src = embeddedPhotos[id] ?? `assets/${id}.webp`;
+}
+
+function drawShellPhoto(ctx, photo, shell, regions, gapMm) {
+  const [top, bottom] = regions;
+  const split = top.heightMm + gapMm / 2;
+  const hingeWidth = shell.width - 2;
+  ctx.save();
+  ctx.filter = photoSources[model].tint ?? 'none';
+  if (gapMm > 0) ctx.drawImage(photo.hinge, (top.widthMm - hingeWidth) / 2, top.heightMm, hingeWidth, gapMm);
+  for (const region of regions) {
+    const { x, y, widthMm: width, heightMm: height } = region;
+    const drawY = y + faceBounds.y * height;
+    const drawHeight = faceBounds.height * height;
+    const drawWidth = faceBounds.width * width;
+    const drawX = x + faceBounds.x * width;
+    const clipTop = region.id === 'top' ? drawY : split;
+    const clipBottom = region.id === 'top' ? split : drawY + drawHeight;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(drawX, clipTop, drawWidth, clipBottom - clipTop);
+    ctx.clip();
+    ctx.drawImage(photo[region.id], drawX, drawY, drawWidth, drawHeight);
+    ctx.restore();
+  }
+  ctx.restore();
 }
 
 function rounded(ctx, x, y, width, height, radius, fill, stroke) {
@@ -322,6 +458,11 @@ function render() {
   const { height, regions, gapMm } = layout();
   const box = imageBox(height);
   const shell = $('show-shell').checked ? shells[model] : null;
+  if (shell) loadShellPhoto(model);
+  const photo = shell ? photoCache.get(model) : null;
+  const credit = $('photo-credit');
+  credit.hidden = !photo;
+  if (photo) credit.href = photoSources[model].credit;
   const view = previewBounds(height, shell);
   previewView = view;
   const pixelsPerMm = 960 / view.width;
@@ -334,7 +475,8 @@ function render() {
   context.clearRect(0, 0, preview.width, preview.height);
   const verticalScale = preview.height / view.height;
   context.setTransform(pixelsPerMm, 0, 0, verticalScale, -view.x * pixelsPerMm, -view.y * verticalScale);
-  if (shell) drawShell(context, shell, regions, gapMm, height);
+  if (photo) drawShellPhoto(context, photo, shell, regions, gapMm);
+  else if (shell) drawShell(context, shell, regions, gapMm, height);
   else {
     context.fillStyle = '#0d1621';
     context.fillRect(0, 0, wallWidth, height);
