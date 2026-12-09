@@ -2,19 +2,37 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Retroid Pocket Duo / Duo Lite Plus 双屏壁纸</title>
+<title>通用双屏掌机壁纸工作台 By 无尽的暴风</title>
 <style>
-  :root { color-scheme: dark; font: 16px/1.55 system-ui, 'Microsoft YaHei', sans-serif; color: #eff6ff; background: #0b1017; --line: #2a394c; --muted: #a5b5ca; --mint: #8ef5ce; --panel: #141e2a; }
+  :root { color-scheme: dark; font: 16px/1.55 system-ui, 'Microsoft YaHei', sans-serif; color: #f1f3ff; background: #0b0d1b; --line: #343954; --muted: #b1bad4; --accent: #8ef5ce; --panel: #171c32; }
   * { box-sizing: border-box; }
-  body { margin: 0; }
+  body { margin: 0; background: radial-gradient(ellipse at 22% 0%, #282448 0, transparent 53%), radial-gradient(ellipse at 100% 20%, #152945 0, transparent 53%); }
   main { max-width: 1160px; margin: auto; padding: clamp(18px, 4vw, 52px); }
-  header { padding-bottom: 22px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
-  .device { color: var(--mint); font-size: .94rem; font-weight: 650; letter-spacing: .035em; }
-  .model-switch { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-  .model-switch button[aria-pressed=true] { background: var(--mint); border-color: var(--mint); color: #0e2723; }
-  #screen-specs { margin-top: 8px; }
+  header { padding: clamp(18px, 3vw, 30px); margin-bottom: 18px; border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(115deg, #262742, #171d35 55%, #182a3e); }
+  .hero-title { display: flex; align-items: flex-start; gap: 14px; }
+  .hero-title small { display: block; margin-top: 9px; color: #c6c3fd; font-size: .95rem; font-weight: 600; letter-spacing: .01em; }
+  .model-switch { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 19px; }
+  .model-switch button { gap: 8px; justify-content: flex-start; text-align: left; background: #181c31; border-color: #414863; min-height: 50px; }
+  .model-switch button:hover { background: #292e48; }
+  [data-model=duo-lite-plus], main[data-active-model=duo-lite-plus] { --accent: #91d7ff; }
+  [data-model=thor], main[data-active-model=thor] { --accent: #d2b8ff; }
+  [data-model=rg-dds], main[data-active-model=rg-dds] { --accent: #ffc397; }
+  .model-switch button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #11182a; }
+  #screen-specs { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 10px; }
+  .icon { display: inline-block; width: 1.2em; height: 1.2em; position: relative; flex: none; color: inherit; vertical-align: -.2em; }
+  .icon::before, .icon::after { content: ''; position: absolute; }
+  .icon-dual::before, .icon-dual::after { border: 1.5px solid; height: 32%; left: 8%; right: 8%; border-radius: 2px; }
+  .icon-dual::before { top: 4%; }
+  .icon-dual::after { bottom: 4%; left: 19%; right: 19%; }
+  .hero-icon { color: #d9cbff; font-size: clamp(1.65rem, 4vw, 2.7rem); margin-top: 5px; }
+  .icon-image::before { inset: 7%; border: 1.5px solid; border-radius: 3px; }
+  .icon-image::after { width: 39%; height: 39%; border: solid; border-width: 1.5px 0 0 1.5px; left: 30%; top: 43%; transform: rotate(45deg); }
+  .icon-export::before { inset: 6% 25% 33%; border: 1.5px solid; border-radius: 2px; }
+  .icon-export::after { inset: 55% 8% 6%; border: 1.5px solid; border-top: 0; border-radius: 0 0 3px 3px; }
+  .panel h2 .icon, .upload .icon { color: var(--accent); margin-right: 6px; }
+  .format { color: var(--accent); font-variant-numeric: tabular-nums; }
   .credit { margin-top: 18px; text-align: center; }
-  h1 { margin: .15em 0 0; font-size: clamp(2rem, 5vw, 3.2rem); letter-spacing: -.045em; line-height: 1.2; }
+  h1 { margin: 0; font-size: clamp(1.6rem, 4.5vw, 3.1rem); letter-spacing: -.045em; line-height: 1.15; }
   h2 { margin: 0; font-size: 1rem; }
   .layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: clamp(14px, 2vw, 22px); }
@@ -30,46 +48,49 @@
   button, .button { display: inline-flex; justify-content: center; align-items: center; min-height: 42px; border: 1px solid #38506a; border-radius: 9px; padding: 7px 12px; background: #202e3f; color: inherit; cursor: pointer; font-size: .9rem; font-weight: 600; text-align: center; }
   button:hover, .button:hover { background: #2b4057; }
   button:disabled { opacity: .48; cursor: default; }
-  :focus-visible, .upload:focus-within { outline: 2px solid var(--mint); outline-offset: 3px; }
+  :focus-visible, .upload:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
   .upload { display: grid; gap: 4px; text-align: center; padding: 16px; border: 1px dashed #51738b; border-radius: 10px; cursor: pointer; position: relative; }
-  .upload:hover, .upload.over { border-color: var(--mint); background: #1a3440; }
+  .upload:hover, .upload.over { border-color: var(--accent); background: #24304c; }
   .upload input { position: absolute; width: 1px; height: 1px; opacity: 0; }
   #status { overflow-wrap: anywhere; }
   .field { display: grid; gap: 5px; }
-  input[type=range] { width: 100%; margin: 4px 0; accent-color: var(--mint); }
-  #show-occluded { accent-color: var(--mint); }
+  input[type=range] { width: 100%; margin: 4px 0; accent-color: var(--accent); }
+  #show-occluded { accent-color: var(--accent); }
   input[type=number] { width: 5.2rem; border: 1px solid #38506a; border-radius: 7px; padding: 4px 6px; background: #0e1823; color: inherit; }
   .section { border-top: 1px solid var(--line); padding-top: 12px; }
   .export { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
-  .file { display: grid; text-align: center; gap: 2px; padding-block: 8px; background: var(--mint); color: #0e2723; border-color: transparent; }
-  .file:hover { background: #b7fbe3; }
+  .file { display: grid; text-align: center; gap: 2px; padding-block: 8px; background: var(--accent); color: #11182a; border-color: transparent; }
+  .file:hover { background: var(--accent); filter: brightness(1.09); }
   .file small { font-size: .8rem; font-weight: 500; }
-  @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } .controls { grid-row: 1; } }
+  #save-bottom-compatible[hidden] { display: none; }
+  @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } .controls { grid-row: 1; } .model-switch { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
-<main>
+<main id="workbench" data-active-model="duo">
   <header>
-    <div class="device">Retroid Pocket</div><h1>双屏壁纸工作台</h1>
+    <div class="hero-title"><span class="icon icon-dual hero-icon" aria-hidden="true"></span><h1>通用双屏掌机壁纸工作台 <small>By 无尽的暴风</small></h1></div>
     <div class="model-switch" role="group" aria-label="切换机型">
-      <button type="button" data-model="duo" aria-pressed="true">Pocket Duo</button>
-      <button type="button" data-model="duo-lite-plus" aria-pressed="false">Pocket Duo Lite Plus</button>
+      <button type="button" data-model="duo" aria-pressed="true"><span class="icon icon-dual" aria-hidden="true"></span>Retroid Pocket Duo</button>
+      <button type="button" data-model="duo-lite-plus" aria-pressed="false"><span class="icon icon-dual" aria-hidden="true"></span>Retroid Pocket Duo Lite Plus</button>
+      <button type="button" data-model="thor" aria-pressed="false"><span class="icon icon-dual" aria-hidden="true"></span>AYN Thor</button>
+      <button type="button" data-model="rg-dds" aria-pressed="false"><span class="icon icon-dual" aria-hidden="true"></span>ANBERNIC RG DDS</button>
     </div>
-    <p class="hint" id="screen-specs" aria-live="polite"></p>
+    <p class="hint" id="screen-specs" aria-live="polite"><span id="top-spec"></span> <span id="bottom-spec"></span></p>
   </header>
   <div class="layout">
     <section class="panel stack" aria-labelledby="preview-title">
-      <div class="row"><h2 id="preview-title">双屏预览</h2><span class="hint" id="preview-gap"></span></div>
+      <div class="row"><h2 id="preview-title"><span class="icon icon-dual" aria-hidden="true"></span>双屏预览</h2><span class="hint format" id="preview-gap"></span></div>
       <div class="stage"><canvas id="preview" aria-label="按屏幕实体比例合成的双屏预览" tabindex="0"></canvas></div>
       <label class="hint"><input type="checkbox" id="show-occluded"> 查看被遮挡的原图区域</label>
       <p class="hint">拖动取景，滚轮或双指缩放。选中预览后可用方向键微调。</p>
     </section>
     <section class="panel stack controls" aria-label="壁纸设置">
-      <label class="upload" id="upload"><strong>选择壁纸</strong><span class="hint">点击或拖入 JPG、PNG、WebP</span><input type="file" id="source" accept="image/*"></label>
+      <label class="upload" id="upload"><strong><span class="icon icon-image" aria-hidden="true"></span>选择壁纸</strong><span class="hint">点击或拖入 JPG、PNG、WebP</span><input type="file" id="source" accept="image/*"></label>
       <div class="row"><p class="hint" id="status" role="status">校准图已载入</p><button id="sample">载入校准图</button></div>
       <div class="field section">
-        <div class="row"><label for="gap-number">屏间距</label><div><input id="gap-number" type="number" min="0" max="60" step="0.5" value="22" aria-label="屏间距，毫米"> mm</div></div>
-        <input id="gap" type="range" min="0" max="60" step="0.5" value="22" aria-label="调整屏间距">
+        <div class="row"><label for="gap-number">屏间距</label><div><input id="gap-number" type="number" min="0" step="1" aria-label="屏间距，以上屏像素为单位"> px</div></div>
+        <input id="gap" type="range" min="0" step="1" aria-label="调整屏间距，以上屏像素为单位">
         <output id="skipped-rows" for="gap gap-number zoom"></output>
-        <p class="hint">导出时会跳过两屏之间的这段原图。默认 22 mm，可按常用开合角度下正视两屏发光区的边缘距离微调。</p>
+        <p class="hint" id="gap-hint"></p>
       </div>
       <div class="field section">
         <div class="row"><label for="zoom">缩放</label><output id="zoom-value" for="zoom">100%</output></div>
@@ -77,11 +98,12 @@
         <div class="row"><p class="hint">100% 为铺满双屏所需的最小缩放。</p><button id="reset">重置取景</button></div>
       </div>
       <div class="stack section">
-        <h2>导出 PNG</h2>
+        <h2><span class="icon icon-export" aria-hidden="true"></span>导出 PNG</h2>
         <div class="export">
           <button id="save-top" class="file">下载上屏 <small id="top-resolution"></small></button>
           <button id="save-bottom" class="file">下载下屏 <small id="bottom-resolution"></small></button>
         </div>
+        <button id="save-bottom-compatible" type="button" hidden>下载 Thor 下屏兼容版 · 1920 × 1080（两侧黑边）</button>
         <p class="hint" id="export-note" role="status">图片在浏览器内处理。</p>
       </div>
     </section>
@@ -93,49 +115,64 @@
 const $ = (id) => document.getElementById(id);
 const preview = $('preview');
 const context = preview.getContext('2d');
-function screen(id, width, height, diagonal) {
-  const mmPerPixel = diagonal * 25.4 / Math.hypot(width, height);
-  return { id, width, height, diagonal, widthMm: width * mmPerPixel, heightMm: height * mmPerPixel };
+function screen(id, width, height, diagonal, aspect, ppi = Math.hypot(width, height) / diagonal) {
+  const mmPerPixel = 25.4 / ppi;
+  return { id, width, height, diagonal, aspect, mmPerPixel, widthMm: width * mmPerPixel, heightMm: height * mmPerPixel };
 }
 
-const upperScreen = screen('top', 1920, 1080, 5.5);
-const lowerScreens = {
-  duo: screen('bottom', 1280, 960, 4.5),
-  'duo-lite-plus': screen('bottom', 1280, 960, 4.2),
+const retroidTop = screen('top', 1920, 1080, 5.5, '16:9');
+const profiles = {
+  duo: {
+    top: retroidTop, bottom: screen('bottom', 1280, 960, 4.5, '4:3'),
+    gap: 325, filename: 'retroid-pocket-duo',
+  },
+  'duo-lite-plus': {
+    top: retroidTop, bottom: screen('bottom', 1280, 960, 4.2, '4:3'),
+    gap: 325, filename: 'retroid-pocket-duo-lite-plus',
+  },
+  thor: {
+    top: screen('top', 1920, 1080, 6, '16:9'), bottom: screen('bottom', 1240, 1080, 3.92, '31:27'),
+    gap: 220, filename: 'ayn-thor',
+  },
+  'rg-dds': {
+    top: screen('top', 1200, 720, 4.7, '5:3', 300), bottom: screen('bottom', 960, 720, 4, '4:3', 300),
+    gap: 270, estimatedGap: true, filename: 'anbernic-rg-dds',
+  },
 };
 const modelButtons = document.querySelectorAll('[data-model]');
-const defaultGap = $('gap-number').valueAsNumber;
 const modelGaps = new Map();
 let model = 'duo';
-const wallWidth = upperScreen.widthMm;
+let profile = profiles[model];
 const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
 let source;
-let gap = defaultGap;
+let gap = profile.gap;
 let zoom = 1;
 let offset = { x: 0, y: 0 };
 let requestId = 0;
 let renderPending = false;
 
 function layout() {
-  const lowerScreen = lowerScreens[model];
+  const { top, bottom } = profile;
+  const gapMm = gap * top.mmPerPixel;
   return {
-    height: upperScreen.heightMm + gap + lowerScreen.heightMm,
+    height: top.heightMm + gapMm + bottom.heightMm,
+    gapMm,
     regions: [
-      { ...upperScreen, x: 0, y: 0 },
-      { ...lowerScreen, x: (wallWidth - lowerScreen.widthMm) / 2, y: upperScreen.heightMm + gap },
+      { ...top, x: 0, y: 0 },
+      { ...bottom, x: (top.widthMm - bottom.widthMm) / 2, y: top.heightMm + gapMm },
     ],
   };
 }
 
 function coverScale(height) {
-  return Math.max(wallWidth / source.width, height / source.height);
+  return Math.max(profile.top.widthMm / source.width, height / source.height);
 }
 
 function imageBox(height) {
   const scale = coverScale(height) * zoom;
   const width = source.width * scale;
   const imageHeight = source.height * scale;
-  const marginX = Math.max(0, (width - wallWidth) / 2);
+  const marginX = Math.max(0, (width - profile.top.widthMm) / 2);
   const marginY = Math.max(0, (imageHeight - height) / 2);
   offset.x = clamp(offset.x, -marginX, marginX);
   offset.y = clamp(offset.y, -marginY, marginY);
@@ -155,7 +192,8 @@ function paintRegion(ctx, region, box) {
 
 function render() {
   renderPending = false;
-  const { height, regions } = layout();
+  const { widthMm: wallWidth, heightMm: seamY } = profile.top;
+  const { height, regions, gapMm } = layout();
   const box = imageBox(height);
   const pixelsPerMm = 960 / wallWidth;
   preview.width = 960;
@@ -163,28 +201,28 @@ function render() {
   context.setTransform(pixelsPerMm, 0, 0, preview.height / height, 0, 0);
   context.fillStyle = '#0d1621';
   context.fillRect(0, 0, wallWidth, height);
-  if (gap > 0) {
+  if (gapMm > 0) {
     const showOccluded = $('show-occluded').checked;
     if (showOccluded) paintRegion(context, {
-      x: 0, y: upperScreen.heightMm, widthMm: wallWidth, heightMm: gap,
+      x: 0, y: seamY, widthMm: wallWidth, heightMm: gapMm,
     }, box);
     context.save();
     context.beginPath();
-    context.rect(0, upperScreen.heightMm, wallWidth, gap);
+    context.rect(0, seamY, wallWidth, gapMm);
     context.clip();
     context.strokeStyle = showOccluded ? '#ffc98c' : '#314257';
     context.lineWidth = 0.24;
     context.beginPath();
-    for (let x = -gap; x < wallWidth; x += 3) {
-      context.moveTo(x, upperScreen.heightMm + gap);
-      context.lineTo(x + gap, upperScreen.heightMm);
+    for (let x = -gapMm; x < wallWidth; x += 3) {
+      context.moveTo(x, seamY + gapMm);
+      context.lineTo(x + gapMm, seamY);
     }
     context.stroke();
     context.restore();
   }
   for (const region of regions) paintRegion(context, region, box);
-  $('preview-gap').textContent = `屏间距 ${gap} mm`;
-  $('skipped-rows').value = `跳过原图约 ${Math.round(gap / box.scale)} 像素高的区域`;
+  $('preview-gap').textContent = `屏间距 ${gap} px · ${gapMm.toFixed(1)} mm`;
+  $('skipped-rows').value = `跳过原图约 ${Math.round(gapMm / box.scale)} 像素高的区域`;
   $('zoom').max = Math.max(500, Math.ceil(zoom * 100));
   $('zoom').value = Math.round(zoom * 100);
   $('zoom-value').value = `${Math.round(zoom * 100)}%`;
@@ -267,23 +305,22 @@ async function loadFile(file) {
 
 function updateGap(value) {
   if (!Number.isFinite(value)) return;
-  const nextGap = clamp(Math.round(value * 2) / 2, 0, 60);
+  const nextGap = clamp(Math.round(value), 0, Number($('gap').max));
   if (nextGap === gap) return;
   const oldBox = imageBox(layout().height);
   gap = nextGap;
   modelGaps.set(model, gap);
   $('gap').value = gap;
-  retainFraming(oldBox);
+  retainFraming(oldBox, profile.top.heightMm);
 }
 
-function retainFraming(oldBox) {
+function retainFraming(oldBox, oldSeamY) {
   const { height } = layout();
   const minimumScale = coverScale(height);
   const nextScale = Math.max(oldBox.scale, minimumScale);
   const ratio = nextScale / oldBox.scale;
   // Anchor the upper crop at the seam when the overall layout changes.
-  const anchorY = upperScreen.heightMm;
-  const imageY = anchorY + (oldBox.y - anchorY) * ratio;
+  const imageY = profile.top.heightMm + (oldBox.y - oldSeamY) * ratio;
   zoom = nextScale / minimumScale;
   offset.x *= ratio;
   offset.y = imageY + (source.height * nextScale - height) / 2;
@@ -291,25 +328,34 @@ function retainFraming(oldBox) {
 }
 
 function updateModelLabels() {
-  const lowerScreen = lowerScreens[model];
+  $('workbench').dataset.activeModel = model;
+  $('save-bottom-compatible').hidden = model !== 'thor';
   for (const button of modelButtons) {
     button.setAttribute('aria-pressed', String(button.dataset.model === model));
   }
-  for (const display of [upperScreen, lowerScreen]) {
-    $(display.id + '-resolution').textContent = `${display.width} × ${display.height}`;
+  for (const display of [profile.top, profile.bottom]) {
+    const resolution = `${display.width} × ${display.height}`;
+    const label = display.id === 'top' ? '上屏' : '下屏';
+    $(display.id + '-resolution').textContent = resolution;
+    $(display.id + '-spec').textContent = `${label} ${display.diagonal}″ · ${resolution} · ${display.aspect}`;
   }
-  $('screen-specs').textContent = `上屏 ${upperScreen.diagonal} 英寸 · 16:9　 下屏 ${lowerScreen.diagonal} 英寸 · 4:3`;
+  for (const id of ['gap', 'gap-number']) {
+    $(id).max = Math.round(60 / profile.top.mmPerPixel);
+    $(id).value = gap;
+  }
+  const defaultLabel = profile.estimatedGap ? '按官方正面图估算的初值' : '默认';
+  $('gap-hint').textContent = `${defaultLabel} ${profile.gap} px。以当前机型上屏像素为单位，可用校准图按实机开合角度微调。`;
 }
 
 function switchModel(nextModel) {
   if (model === nextModel) return;
   const oldBox = imageBox(layout().height);
+  const oldSeamY = profile.top.heightMm;
   model = nextModel;
-  gap = modelGaps.get(model) ?? defaultGap;
-  $('gap').value = gap;
-  $('gap-number').value = gap;
+  profile = profiles[model];
+  gap = modelGaps.get(model) ?? profile.gap;
   updateModelLabels();
-  retainFraming(oldBox);
+  retainFraming(oldBox, oldSeamY);
 }
 
 function changeZoom(value, before, after = before) {
@@ -317,7 +363,7 @@ function changeZoom(value, before, after = before) {
   const box = imageBox(height);
   const nextZoom = clamp(value, 1, Math.max(5, Number($('zoom').max) / 100));
   const ratio = nextZoom / zoom;
-  offset.x = after.x - wallWidth / 2 - (before.x - box.x - box.width / 2) * ratio;
+  offset.x = after.x - profile.top.widthMm / 2 - (before.x - box.x - box.width / 2) * ratio;
   offset.y = after.y - height / 2 - (before.y - box.y - box.height / 2) * ratio;
   zoom = nextZoom;
   invalidate();
@@ -325,7 +371,7 @@ function changeZoom(value, before, after = before) {
 
 function clientPoint(x, y) {
   const rect = preview.getBoundingClientRect();
-  return { x: (x - rect.left) * wallWidth / rect.width, y: (y - rect.top) * layout().height / rect.height };
+  return { x: (x - rect.left) * profile.top.widthMm / rect.width, y: (y - rect.top) * layout().height / rect.height };
 }
 
 const pointers = new Map();
@@ -368,19 +414,24 @@ preview.addEventListener('keydown', (event) => {
   invalidate();
 });
 
-function saveRegion(id) {
+function saveRegion(id, padded = false) {
   const { height, regions } = layout();
   const region = regions.find((item) => item.id === id);
   const canvas = document.createElement('canvas');
-  canvas.width = region.width;
+  canvas.width = padded ? profile.top.width : region.width;
   canvas.height = region.height;
   const ctx = canvas.getContext('2d');
+  if (padded) {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
   const density = region.width / region.widthMm;
-  ctx.setTransform(density, 0, 0, density, -region.x * density, -region.y * density);
+  const paddingX = (canvas.width - region.width) / 2;
+  ctx.setTransform(density, 0, 0, density, paddingX - region.x * density, -region.y * density);
   ctx.imageSmoothingQuality = 'high';
   paintRegion(ctx, region, imageBox(height));
   const note = $('export-note');
-  const filename = `retroid-pocket-${model}-${id}-${region.width}x${region.height}.png`;
+  const filename = `${profile.filename}-${id}-${canvas.width}x${canvas.height}${padded ? '-padded' : ''}.png`;
   canvas.toBlob((blob) => {
     if (!blob) { note.textContent = '导出失败，请重试。'; return; }
     const link = document.createElement('a');
@@ -418,9 +469,10 @@ $('gap').addEventListener('input', (event) => {
 $('gap-number').addEventListener('input', (event) => updateGap(event.target.valueAsNumber));
 $('gap-number').addEventListener('change', (event) => { event.target.value = gap; });
 $('zoom').addEventListener('input', (event) => {
-  changeZoom(event.target.valueAsNumber / 100, { x: wallWidth / 2, y: layout().height / 2 });
+  changeZoom(event.target.valueAsNumber / 100, { x: profile.top.widthMm / 2, y: layout().height / 2 });
 });
 for (const id of ['top', 'bottom']) $('save-' + id).addEventListener('click', () => saveRegion(id));
+$('save-bottom-compatible').addEventListener('click', () => saveRegion('bottom', true));
 for (const button of modelButtons) button.addEventListener('click', () => switchModel(button.dataset.model));
 updateModelLabels();
 loadSample();
