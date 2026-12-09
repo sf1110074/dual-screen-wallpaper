@@ -38,8 +38,8 @@
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: clamp(14px, 2vw, 22px); }
   .stack { display: grid; gap: 12px; }
   .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .stage { display: grid; place-items: center; min-width: 0; padding: 14px; background: #080d14; border: 1px solid var(--line); border-radius: 12px; }
-  canvas { display: block; width: min(100%, 415px); height: auto; touch-action: none; cursor: grab; }
+  .stage { display: grid; place-items: center; min-width: 0; padding: clamp(6px, 1.3vw, 14px); background: radial-gradient(ellipse at 50% 40%, #222a40, #0b101e 76%); border: 1px solid var(--line); border-radius: 12px; }
+  canvas { display: block; width: min(100%, 485px); height: auto; touch-action: none; cursor: grab; }
   canvas:active { cursor: grabbing; }
   p { margin: 0; }
   .hint, output { color: var(--muted); font-size: .875rem; }
@@ -55,7 +55,8 @@
   #status { overflow-wrap: anywhere; }
   .field { display: grid; gap: 5px; }
   input[type=range] { width: 100%; margin: 4px 0; accent-color: var(--accent); }
-  #show-occluded { accent-color: var(--accent); }
+  .preview-options { justify-content: flex-start; column-gap: 16px; }
+  .preview-options input { accent-color: var(--accent); }
   input[type=number] { width: 5.2rem; border: 1px solid #38506a; border-radius: 7px; padding: 4px 6px; background: #0e1823; color: inherit; }
   .section { border-top: 1px solid var(--line); padding-top: 12px; }
   .export { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
@@ -79,8 +80,11 @@
   <div class="layout">
     <section class="panel stack" aria-labelledby="preview-title">
       <div class="row"><h2 id="preview-title"><span class="icon icon-dual" aria-hidden="true"></span>双屏预览</h2><span class="hint format" id="preview-gap"></span></div>
-      <div class="stage"><canvas id="preview" aria-label="按屏幕实体比例合成的双屏预览" tabindex="0"></canvas></div>
-      <label class="hint"><input type="checkbox" id="show-occluded"> 查看被遮挡的原图区域</label>
+      <div class="stage"><canvas id="preview" aria-label="按屏幕实体比例呈现的机身和双屏壁纸预览" tabindex="0"></canvas></div>
+      <div class="row preview-options">
+        <label class="hint"><input type="checkbox" id="show-shell" checked> 显示机身示意</label>
+        <label class="hint"><input type="checkbox" id="show-occluded"> 查看被遮挡的原图区域</label>
+      </div>
       <p class="hint">拖动取景，滚轮或双指缩放。选中预览后可用方向键微调。</p>
     </section>
     <section class="panel stack controls" aria-label="壁纸设置">
@@ -139,6 +143,12 @@ const profiles = {
     gap: 270, estimatedGap: true, filename: 'anbernic-rg-dds',
   },
 };
+const shells = {
+  duo: { width: 162, crown: 8, chin: 12, radius: 9, color: ['#ad86d3', '#644c8e', '#35264e'], translucent: true },
+  'duo-lite-plus': { width: 158, crown: 8, chin: 13, radius: 8, color: ['#94c8a8', '#407d64', '#233f39'], translucent: true },
+  thor: { width: 150, crown: 6, chin: 11, radius: 9, color: ['#7c818a', '#505561', '#292c33'] },
+  'rg-dds': { width: 166, crown: 15, chin: 13, radius: 10, color: ['#65749e', '#35446c', '#222c4a'], leftStickFirst: true, lidSpeakers: true },
+};
 const modelButtons = document.querySelectorAll('[data-model]');
 const modelGaps = new Map();
 let model = 'duo';
@@ -150,6 +160,7 @@ let zoom = 1;
 let offset = { x: 0, y: 0 };
 let requestId = 0;
 let renderPending = false;
+let previewView;
 
 function layout() {
   const { top, bottom } = profile;
@@ -190,19 +201,146 @@ function paintRegion(ctx, region, box) {
   ctx.restore();
 }
 
+function previewBounds(height, shell) {
+  const width = profile.top.widthMm;
+  if (!shell) return { x: 0, y: 0, width, height };
+  const side = (shell.width - width) / 2;
+  const air = 5;
+  return { x: -side - air, y: -shell.crown - air, width: shell.width + air * 2, height: height + shell.crown + shell.chin + air * 2 };
+}
+
+function rounded(ctx, x, y, width, height, radius, fill, stroke) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, width, height, radius);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (stroke) {
+    ctx.lineWidth = .42;
+    ctx.strokeStyle = stroke;
+    ctx.stroke();
+  }
+}
+
+function disk(ctx, x, y, radius, fill) {
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+}
+
+function drawShell(ctx, shell, regions, gapMm, height) {
+  const [top, bottom] = regions;
+  const center = top.widthMm / 2;
+  const x = center - shell.width / 2;
+  const lidStart = -shell.crown;
+  const lidEnd = top.heightMm + Math.min(4, gapMm * .27);
+  const baseStart = bottom.y - Math.min(5, gapMm * .29);
+  const end = height + shell.chin;
+  const [light, mid, dark] = shell.color;
+
+  for (const [start, finish] of [[lidStart, lidEnd], [baseStart, end]]) {
+    const plastic = ctx.createLinearGradient(x, start, x + shell.width * .76, finish);
+    plastic.addColorStop(0, light);
+    plastic.addColorStop(.48, mid);
+    plastic.addColorStop(1, dark);
+    rounded(ctx, x, start, shell.width, finish - start, shell.radius, plastic, '#ffffff38');
+    rounded(ctx, x + 1.05, start + 1.1, shell.width - 2.1, finish - start - 2.2, shell.radius - 1, '#ffffff05', '#ffffff26');
+  }
+
+  const hingeHeight = Math.max(0, baseStart - lidEnd + 1.4);
+  if (hingeHeight > 1.4) {
+    const hinge = ctx.createLinearGradient(0, lidEnd - .7, 0, baseStart + .7);
+    hinge.addColorStop(0, dark);
+    hinge.addColorStop(.28, mid);
+    hinge.addColorStop(.56, dark);
+    hinge.addColorStop(1, '#111322');
+    rounded(ctx, x + 1.2, lidEnd - .7, shell.width - 2.4, hingeHeight, Math.min(4, hingeHeight / 2), hinge, '#ffffff20');
+  }
+
+  const sideWidth = (shell.width - bottom.widthMm) / 2;
+  const left = x + sideWidth * .51;
+  const right = x + shell.width - sideWidth * .51;
+  const row1 = bottom.y + bottom.heightMm * .24;
+  const row2 = bottom.y + bottom.heightMm * .72;
+  const buttonSize = Math.min(6, sideWidth * .25);
+  if (shell.translucent) {
+    for (const side of [x + 3, x + shell.width - sideWidth + 1]) {
+      rounded(ctx, side, baseStart + 3, sideWidth - 4, end - baseStart - 7, 5, '#1711263b', '#ffffff20');
+      for (let index = 0; index < 3; index++) {
+        rounded(ctx, side + 2, bottom.y + 4 + index * 2.1, sideWidth - 9 - index * 1.4, .48, .2, '#dbd6f64c');
+      }
+    }
+  }
+
+  for (const region of regions) {
+    const bezel = region.id === 'top' ? Math.min(2.7, .56 + gapMm * .12) : Math.min(2.15, .56 + gapMm * .12);
+    rounded(ctx, region.x - bezel, region.y - bezel, region.widthMm + bezel * 2, region.heightMm + bezel * 2, 2.2, '#11121c', '#ffffff2c');
+  }
+
+  const padY = shell.leftStickFirst ? row2 : row1;
+  rounded(ctx, left - buttonSize, padY - buttonSize * .37, buttonSize * 2, buttonSize * .74, 1.15, '#171923', '#ffffff38');
+  rounded(ctx, left - buttonSize * .37, padY - buttonSize, buttonSize * .74, buttonSize * 2, 1.15, '#171923', '#ffffff38');
+  disk(ctx, left, padY, buttonSize * .31, '#21232f');
+
+  for (const [stickX, stickY] of [[left, shell.leftStickFirst ? row1 : row2], [right, row2]]) {
+    const radius = buttonSize * 1.25;
+    disk(ctx, stickX, stickY, radius, '#171927');
+    disk(ctx, stickX, stickY, radius * .79, '#424655');
+    const cap = ctx.createRadialGradient(stickX - .9, stickY - 1.3, radius * .1, stickX, stickY, radius * .76);
+    cap.addColorStop(0, '#545864');
+    cap.addColorStop(1, '#22232e');
+    disk(ctx, stickX, stickY, radius * .74, cap);
+  }
+
+  const keyOffsets = [[0, -1, 'X', '#91b8ff'], [-1, 0, 'Y', '#88d7ad'], [1, 0, 'A', '#f2a2a4'], [0, 1, 'B', '#f8d490']];
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `700 ${buttonSize * .49}px system-ui`;
+  for (const [dx, dy, key, ink] of keyOffsets) {
+    const keyX = right + dx * buttonSize * .88;
+    const keyY = row1 + dy * buttonSize * .88;
+    disk(ctx, keyX, keyY, buttonSize * .42, '#161823');
+    disk(ctx, keyX, keyY - .25, buttonSize * .35, '#353847');
+    ctx.fillStyle = ink;
+    ctx.fillText(key, keyX, keyY);
+  }
+
+  for (const side of [left, right]) {
+    rounded(ctx, side - 3, end - 6.5, 6, 1.5, .72, '#151926', '#ffffff26');
+  }
+  if (shell.lidSpeakers) {
+    for (const speakerX of [x + 15, x + shell.width - 15]) {
+      for (const [dx, dy] of [[-2, 0], [0, -2], [2, 0], [0, 2]]) disk(ctx, speakerX + dx, top.heightMm / 2 + dy, .59, '#151a30');
+    }
+  }
+  rounded(ctx, center - 3.2, end - 4.8, 6.4, 1.45, .72, '#151926', '#ffffff26');
+}
+
 function render() {
   renderPending = false;
   const { widthMm: wallWidth, heightMm: seamY } = profile.top;
   const { height, regions, gapMm } = layout();
   const box = imageBox(height);
-  const pixelsPerMm = 960 / wallWidth;
-  preview.width = 960;
-  preview.height = Math.round(height * pixelsPerMm);
-  context.setTransform(pixelsPerMm, 0, 0, preview.height / height, 0, 0);
-  context.fillStyle = '#0d1621';
-  context.fillRect(0, 0, wallWidth, height);
-  if (gapMm > 0) {
-    const showOccluded = $('show-occluded').checked;
+  const shell = $('show-shell').checked ? shells[model] : null;
+  const view = previewBounds(height, shell);
+  previewView = view;
+  const pixelsPerMm = 960 / view.width;
+  const pixelHeight = Math.round(view.height * pixelsPerMm);
+  if (preview.width !== 960 || preview.height !== pixelHeight) {
+    preview.width = 960;
+    preview.height = pixelHeight;
+  }
+  context.resetTransform();
+  context.clearRect(0, 0, preview.width, preview.height);
+  const verticalScale = preview.height / view.height;
+  context.setTransform(pixelsPerMm, 0, 0, verticalScale, -view.x * pixelsPerMm, -view.y * verticalScale);
+  if (shell) drawShell(context, shell, regions, gapMm, height);
+  else {
+    context.fillStyle = '#0d1621';
+    context.fillRect(0, 0, wallWidth, height);
+  }
+  const showOccluded = $('show-occluded').checked;
+  if (gapMm > 0 && (!shell || showOccluded)) {
     if (showOccluded) paintRegion(context, {
       x: 0, y: seamY, widthMm: wallWidth, heightMm: gapMm,
     }, box);
@@ -371,7 +509,8 @@ function changeZoom(value, before, after = before) {
 
 function clientPoint(x, y) {
   const rect = preview.getBoundingClientRect();
-  return { x: (x - rect.left) * profile.top.widthMm / rect.width, y: (y - rect.top) * layout().height / rect.height };
+  const view = previewView;
+  return { x: view.x + (x - rect.left) * view.width / rect.width, y: view.y + (y - rect.top) * view.height / rect.height };
 }
 
 const pointers = new Map();
@@ -462,6 +601,7 @@ $('upload').addEventListener('drop', (event) => {
 $('sample').addEventListener('click', loadSample);
 $('reset').addEventListener('click', resetFraming);
 $('show-occluded').addEventListener('change', invalidate);
+$('show-shell').addEventListener('change', invalidate);
 $('gap').addEventListener('input', (event) => {
   updateGap(event.target.valueAsNumber);
   $('gap-number').value = gap;
