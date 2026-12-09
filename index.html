@@ -57,8 +57,6 @@
   input[type=range] { width: 100%; margin: 4px 0; accent-color: var(--accent); }
   .preview-options { justify-content: flex-start; column-gap: 16px; }
   .preview-options input { accent-color: var(--accent); }
-  .photo-credit { color: var(--muted); text-underline-offset: .17em; }
-  .photo-credit[hidden] { display: none; }
   input[type=number] { width: 5.2rem; border: 1px solid #38506a; border-radius: 7px; padding: 4px 6px; background: #0e1823; color: inherit; }
   .section { border-top: 1px solid var(--line); padding-top: 12px; }
   .export { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
@@ -86,8 +84,6 @@
       <div class="row preview-options">
         <label class="hint"><input type="checkbox" id="show-shell" checked> 显示产品图机身</label>
         <label class="hint"><input type="checkbox" id="show-occluded"> 查看被遮挡的原图区域</label>
-        <a class="hint photo-credit" id="photo-credit" target="_blank" rel="noopener noreferrer" hidden>产品图来源</a>
-        <span class="hint" id="photo-note" hidden></span>
       </div>
       <p class="hint">拖动取景，滚轮或双指缩放。选中预览后可用方向键微调。</p>
     </section>
@@ -97,7 +93,7 @@
       <div class="field section">
         <div class="row"><label for="gap-number">屏间距</label><div><input id="gap-number" type="number" min="0" step="1" aria-label="屏间距，以上屏像素为单位"> px</div></div>
         <input id="gap" type="range" min="0" step="1" aria-label="调整屏间距，以上屏像素为单位">
-        <output id="skipped-rows" for="gap gap-number zoom"></output>
+        <div class="row"><output id="skipped-rows" for="gap gap-number zoom"></output><button type="button" id="reset-gap">重置间距</button></div>
         <p class="hint" id="gap-hint"></p>
       </div>
       <div class="field section">
@@ -136,7 +132,7 @@ const profiles = {
   },
   'duo-lite-plus': {
     top: retroidTop, bottom: screen('bottom', 1280, 960, 4.2, '4:3'),
-    gap: 400, gapBasis: '按原始正面图估算的初值', filename: 'retroid-pocket-duo-lite-plus',
+    gap: 400, estimatedGap: true, filename: 'retroid-pocket-duo-lite-plus',
   },
   thor: {
     top: screen('top', 1920, 1080, 6, '16:9'), bottom: screen('bottom', 1240, 1080, 3.92, '31:27'),
@@ -144,7 +140,7 @@ const profiles = {
   },
   'rg-dds': {
     top: screen('top', 1200, 720, 4.7, '5:3', 300), bottom: screen('bottom', 960, 720, 4, '4:3', 300),
-    gap: 270, gapBasis: '按官方正面图估算的初值', filename: 'anbernic-rg-dds',
+    gap: 270, estimatedGap: true, filename: 'anbernic-rg-dds',
   },
 };
 const shells = {
@@ -156,25 +152,24 @@ const shells = {
 // Screen corners run clockwise from top-left. The outlines isolate each photographed face.
 const photoSources = {
   duo: {
-    asset: 'duo-front', sourceOrigin: [294, 57], note: '基于正面原图重建紫透材质',
+    asset: 'duo-front', sourceOrigin: [294, 57],
     top: { screen: [[417, 116], [1029, 116], [1029, 460], [417, 460]], outline: [[298, 58], [1147, 58], [1147, 500], [298, 500]] },
     bottom: { screen: [[492, 587], [955, 587], [955, 931], [492, 931]], outline: [[298, 545], [1147, 545], [1147, 993], [298, 993]] },
     hinge: [[307, 496], [1138, 496], [1139, 553], [307, 553]],
   },
   'duo-lite-plus': {
-    asset: 'duo-lite-plus-clear-green', sourceOrigin: [264, 16], note: '基于正面原图重建绿透材质',
+    asset: 'duo-lite-plus-clear-green', sourceOrigin: [264, 16],
     top: { screen: [[378, 79], [1070, 79], [1070, 465], [378, 465]], outline: [[266, 20], [1182, 20], [1182, 510], [266, 510]] },
     bottom: { screen: [[481, 599], [967, 599], [967, 967], [481, 967]], outline: [[266, 549], [1182, 549], [1182, 1053], [266, 1053]] },
     hinge: [[275, 499], [1169, 499], [1169, 562], [275, 562]],
   },
   thor: {
-    asset: 'thor-front', sourceOrigin: [602, 88], note: '白色实机照片 · Retro Dodo',
+    asset: 'thor-front', sourceOrigin: [602, 88],
     top: { screen: [[654, 116], [1307, 113], [1308, 482], [650, 485]], outline: [[618, 130], [622, 116], [631, 105], [647, 99], [665, 97], [1307, 94], [1325, 97], [1340, 106], [1346, 121], [1348, 139], [1351, 489], [1348, 495], [623, 500], [614, 495]] },
     bottom: { screen: [[797, 579], [1164, 577], [1167, 901], [796, 901]], outline: [[615, 552], [625, 546], [1341, 546], [1351, 555], [1355, 923], [1352, 941], [1346, 952], [1334, 961], [1315, 966], [652, 968], [636, 963], [624, 954], [615, 941], [611, 920]] },
     hinge: [[618, 496], [1348, 493], [1354, 555], [612, 558]],
   },
   'rg-dds': {
-    credit: 'https://anbernic.com/products/rg-dds',
     top: { screen: [[350, 425], [855, 425], [855, 727], [350, 727]], outline: [[200, 419], [204, 398], [216, 378], [240, 357], [264, 352], [938, 352], [964, 358], [984, 374], [998, 398], [1006, 426], [1006, 753], [201, 753]] },
     bottom: { screen: [[402, 841], [804, 841], [804, 1142], [402, 1142]], outline: [[200, 799], [1005, 799], [1005, 1144], [999, 1167], [985, 1188], [964, 1203], [940, 1208], [266, 1208], [242, 1202], [222, 1188], [208, 1168], [200, 1143]] },
     hinge: [[205, 752], [1001, 752], [1006, 806], [201, 806]],
@@ -464,13 +459,6 @@ function render() {
   const { height, regions, gapMm: visibleGap } = display;
   if (shell) loadShellPhoto(model);
   const photo = shell ? photoCache.get(model) : null;
-  const credit = $('photo-credit');
-  const note = $('photo-note');
-  const info = photoSources[model];
-  credit.hidden = !photo || !info.credit;
-  note.hidden = !photo || !info.note;
-  if (!credit.hidden) credit.href = info.credit;
-  if (!note.hidden) note.textContent = info.note;
   const view = previewBounds(height, shell);
   previewView = { ...view, gapMm: visibleGap };
   const pixelsPerMm = 960 / view.width;
@@ -638,7 +626,7 @@ function updateModelLabels() {
     $(id).max = Math.round(60 / profile.top.mmPerPixel);
     $(id).value = gap;
   }
-  const defaultLabel = profile.gapBasis ?? '默认';
+  const defaultLabel = profile.estimatedGap ? '默认估算值' : '默认';
   $('gap-hint').textContent = `${defaultLabel} ${profile.gap} px。以当前机型上屏像素为单位，可用校准图按实机开合角度微调。`;
 }
 
@@ -776,6 +764,10 @@ $('gap').addEventListener('input', (event) => {
 });
 $('gap-number').addEventListener('input', (event) => updateGap(event.target.valueAsNumber));
 $('gap-number').addEventListener('change', (event) => { event.target.value = gap; });
+$('reset-gap').addEventListener('click', () => {
+  updateGap(profile.gap);
+  $('gap-number').value = gap;
+});
 $('zoom').addEventListener('input', (event) => {
   changeZoom(event.target.valueAsNumber / 100, { x: profile.top.widthMm / 2, y: layout().height / 2 });
 });
