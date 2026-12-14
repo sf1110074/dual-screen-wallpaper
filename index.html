@@ -11,7 +11,9 @@
   header { padding: clamp(18px, 3vw, 30px); margin-bottom: 18px; border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(115deg, #262742, #171d35 55%, #182a3e); }
   .hero-title { display: flex; align-items: flex-start; gap: 14px; }
   .hero-title small { display: block; margin-top: 9px; color: #c6c3fd; font-size: .95rem; font-weight: 600; letter-spacing: .01em; }
-  .model-switch { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 19px; }
+  .model-switch { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 19px; }
+  [data-model=pocket-ds], main[data-active-model=pocket-ds] { --accent: #f4a6da; }
+  @media (max-width: 760px) { .model-switch button:last-child { grid-column: 1 / -1; } }
   .model-switch button { gap: 8px; justify-content: flex-start; text-align: left; background: #181c31; border-color: #414863; min-height: 50px; }
   .model-switch button:hover { background: #292e48; }
   [data-model=duo-lite-plus], main[data-active-model=duo-lite-plus] { --accent: #9ce8b3; }
@@ -74,6 +76,7 @@
       <button type="button" data-model="duo-lite-plus" aria-pressed="false"><span class="icon icon-dual" aria-hidden="true"></span>Retroid Pocket Duo Lite Plus</button>
       <button type="button" data-model="thor" aria-pressed="false"><span class="icon icon-dual" aria-hidden="true"></span>AYN Thor</button>
       <button type="button" data-model="rg-dds" aria-pressed="false"><span class="icon icon-dual" aria-hidden="true"></span>ANBERNIC RG DDS</button>
+      <button type="button" data-model="pocket-ds" aria-pressed="false"><span class="icon icon-dual" aria-hidden="true"></span>AYANEO Pocket DS</button>
     </div>
     <p class="hint" id="screen-specs" aria-live="polite"><span id="top-spec"></span> <span id="bottom-spec"></span></p>
   </header>
@@ -126,6 +129,10 @@ function screen(id, width, height, diagonal, aspect, ppi = Math.hypot(width, hei
 
 const retroidTop = screen('top', 1920, 1080, 5.5, '16:9');
 const profiles = {
+  'pocket-ds': {
+    top: screen('top', 1920, 1080, 7, '16:9'), bottom: screen('bottom', 1024, 768, 5, '4:3'),
+    gap: 268, estimatedGap: true, filename: 'ayaneo-pocket-ds',
+  },
   duo: {
     top: retroidTop, bottom: screen('bottom', 1280, 960, 4.5, '4:3'),
     gap: 325, filename: 'retroid-pocket-duo',
@@ -144,6 +151,7 @@ const profiles = {
   },
 };
 const shells = {
+  'pocket-ds': { width: 180, crown: 6.2, chin: 13, radius: 12, color: ['#d5d8dc', '#9fa3a6', '#45484c'], leftStickFirst: true },
   duo: { width: 162, crown: 8, chin: 12, radius: 9, color: ['#ad86d3', '#644c8e', '#35264e'], translucent: true },
   'duo-lite-plus': { width: 158, crown: 8, chin: 13, radius: 8, color: ['#94c8a8', '#407d64', '#233f39'], translucent: true },
   thor: { width: 150, crown: 6, chin: 17, radius: 9, color: ['#fcffff', '#c8d3d7', '#849197'], leftStickFirst: true },
@@ -151,6 +159,10 @@ const shells = {
 };
 // Screen corners run clockwise from top-left. The outlines isolate each photographed face.
 const photoSources = {
+  'pocket-ds': {
+    // The supplied front view is already flat. Anchor it to the active display, excluding the bezel.
+    flatScreen: { x: 274, y: 156, width: 951 },
+  },
   duo: {
     asset: 'duo-front', sourceOrigin: [294, 57],
     top: { screen: [[417, 116], [1029, 116], [1029, 460], [417, 460]], outline: [[298, 58], [1147, 58], [1147, 500], [298, 500]] },
@@ -300,6 +312,11 @@ function loadShellPhoto(id) {
   const image = new Image();
   image.onload = () => {
     try {
+      if (info.flatScreen) {
+        photoCache.set(id, { image, flatScreen: info.flatScreen });
+        if (model === id) invalidate();
+        return;
+      }
       const [originX, originY] = info.sourceOrigin ?? [0, 0];
       const inAsset = (points) => points.map(([x, y]) => [x - originX, y - originY]);
       const photo = {};
@@ -321,6 +338,12 @@ function loadShellPhoto(id) {
 
 function drawShellPhoto(ctx, photo, shell, regions, gapMm) {
   const [top, bottom] = regions;
+  if (photo.flatScreen) {
+    const { image, flatScreen } = photo;
+    const scale = top.widthMm / flatScreen.width;
+    ctx.drawImage(image, -flatScreen.x * scale, -flatScreen.y * scale, image.width * scale, image.height * scale);
+    return;
+  }
   const split = top.heightMm + gapMm / 2;
   const hingeWidth = shell.width - 2;
   if (gapMm > 0) ctx.drawImage(photo.hinge, (top.widthMm - hingeWidth) / 2, top.heightMm, hingeWidth, gapMm);
